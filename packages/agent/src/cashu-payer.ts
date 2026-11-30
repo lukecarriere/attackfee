@@ -2,7 +2,9 @@
 // An exact amount is sent as it arrived. A subset that adds up to the amount is sent the same
 // way. Otherwise only a covering subset is swapped, and the proofs that were not needed come
 // back through onChange with the change. beforeSwap runs after the blinded outputs exist and
-// before POST /v1/swap. A timeout or a 5xx restores those outputs and does not post the inputs again.
+// before POST /v1/swap. Any response that does not carry the signatures is restored, including a
+// 4xx, because the mint may already have signed. The inputs are not posted again unless restore
+// is empty and every input is unspent.
 import { hasBoundPrice } from "./offer-price.ts";
 import { AgentError, type AgentOffer } from "./index.ts";
 import { CASHU_UNIT, decodePaymentRequest, decodeToken, encodeTokenV4, type CashuProof } from "../../settlement-ln/src/cashu.ts";
@@ -139,15 +141,15 @@ export function cashuPayer(source: CashuPaySource, opts: CashuPayerOptions = {})
       // The mint may already have signed. Do not post these inputs again.
       response = null;
     }
+    // A 400 can be returned after the inputs are spent and the outputs are signed. The status
+    // and a NUT code do not say the inputs are unspent; only an empty restore plus checkstate does.
     let signatures = response !== null && response.status === 200 ? signaturesOf(response.text, saved.outputs) : null;
-    const lost = response === null || response.status >= 500 || response.status === 429 || (response.status === 200 && signatures === null);
-    if (lost) {
+    if (!signatures) {
       const restored = await restoreSignatures(mint, saved.outputs, guard, req.m);
       if (Array.isArray(restored)) signatures = restored;
       else if (restored === "empty" && await inputStates(mint, saved.inputs, guard, req.m) === "unspent") throw new AgentError("pay", "mint refused", response?.status);
       else throw new AgentError("pay", "swap pending");
     }
-    if (!signatures) throw new AgentError("pay", "mint refused", response?.status);
     return deliver(mint, saved, signatures, keys, unused, opts);
   };
 }

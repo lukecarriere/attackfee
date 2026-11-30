@@ -172,7 +172,9 @@ async function payCashu(o) {
     token = await pay(offer);
   } catch (e) {
     const m = e && typeof e.message === "string" ? e.message.replace(/^pay: /, "") : "failed";
-    if (!m.includes("swap pending")) await unlink(pendingPath).catch(() => {});
+    // Drop the saved outputs only when restore was empty and every input is unspent.
+    // Any other failure leaves the file so the next run can resume it before paying again.
+    if (m.includes("mint refused")) await unlink(pendingPath).catch(() => {});
     throw new Fail("payment not made: " + m);
   }
   if (!spentSecrets) throw new Fail("payment not made: failed");

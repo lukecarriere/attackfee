@@ -33,7 +33,7 @@ ATTACKFEE_CASHU_SOURCE=~/attackfee-proofs.json node examples/agent-pay-402/pay.m
 
 1. `POST <base><path>` (default `/demo/contact`) with `Attackfee-Client: agent`. The 402 lists the offers and a `payment` object with the mints, headers and steps.
 2. `--max-amount <msat>` (default 10000) refuses an offer above it before anything is paid: exit 2, "offer over max-amount".
-3. Cashu: if some of the file's proofs add up to the offer exactly, just those are sent and the rest stay in the file untouched. Otherwise only a covering subset is swapped. Those blinded outputs are written to `<file>.swap-pending` (mode 0600) before the swap, and a timed-out or server-error response is restored from that file instead of sending the inputs again. Change is written back to the file before redeeming. The sent proofs are kept under `unconfirmed` in the file until the site confirms them.
+3. Cashu: if some of the file's proofs add up to the offer exactly, just those are sent and the rest stay in the file untouched. Otherwise only a covering subset is swapped. Those blinded outputs are written to `<file>.swap-pending` (mode 0600) before the swap. A response that does not return the signatures is restored from that file instead of sending the inputs again. The pending file is removed after those outputs are saved, or when the inputs are confirmed unspent. Change is written back to the file before redeeming. The sent proofs are kept under `unconfirmed` in the file until the site confirms them.
 4. `POST /v1/redeem {offer_id, kind, token, credential}` returns a one-use pass (60 s).
 5. The write is sent again with `Authorization: Attackfee <pass>`; the script prints `write: <status>`.
 
