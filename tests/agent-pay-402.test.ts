@@ -15,7 +15,9 @@ import { fileURLToPath } from "node:url";
 import { startKeysetMint, type KeysetMint } from "../packages/settlement-ln/src/keyset-mint.ts";
 import { decodeTokenV4, encodePaymentRequest, encodeTokenV4 } from "../packages/settlement-ln/src/cashu.ts";
 import { cashuPayer } from "../packages/agent/src/cashu-payer.ts";
+import { secretY } from "../packages/settlement-ln/src/cashu-crypto.ts";
 import { toHex } from "../packages/protocol/src/bytes.ts";
+import { ensureWidgetDist } from "./ensure-widget.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const EX = ROOT + "examples/agent-pay-402/";
@@ -39,6 +41,7 @@ async function freePort(): Promise<number> {
 }
 
 before(async () => {
+  ensureWidgetDist(ROOT);
   execFileSync(process.execPath, [ROOT + "website/build.mjs"], { cwd: ROOT });
   execFileSync(process.execPath, [ROOT + "packages/edge-cf/build.mjs"], { cwd: ROOT });
   mint = await startKeysetMint({ quotes: true });
@@ -343,6 +346,67 @@ function assertMode(path: string, label: string) {
   assert.equal(statSync(path).mode & 0o777, 0o600, label);
 }
 
+interface HeldFile {
+  proofs: { amount: number; secret: string }[];
+  unconfirmed: { proofs: { amount: number; secret: string }[] }[];
+}
+
+function held(path: string): HeldFile {
+  const w = JSON.parse(readFileSync(path, "utf8")) as { proofs?: HeldFile["proofs"]; unconfirmed?: { proofs?: HeldFile["proofs"] }[] };
+  return {
+    proofs: w.proofs ?? [],
+    unconfirmed: (w.unconfirmed ?? []).map((row) => ({ proofs: row.proofs ?? [] })),
+  };
+}
+
+/** Proofs still in the file, including ones parked until the site confirms them. */
+function accounted(path: string): number {
+  const w = held(path);
+  const parked = w.unconfirmed.reduce((n, row) => n + row.proofs.reduce((m, p) => m + p.amount, 0), 0);
+  return w.proofs.reduce((n, p) => n + p.amount, 0) + parked;
+}
+
+async function proofStates(secrets: string[]): Promise<string[]> {
+  const r = await fetch(mint.url + "/v1/checkstate", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ Ys: secrets.map((s) => secretY(s)) }),
+  });
+  const j = await r.json() as { states?: { state?: string }[] };
+  assert.equal(r.status, 200);
+  return (j.states ?? []).map((row) => row.state ?? "");
+}
+
+/** Loopback forwarder so a test can count the client's mint calls apart from the site's. */
+async function countMint(target: string): Promise<{ url: string; swap: () => number; check: () => number; close: () => Promise<void> }> {
+  let swap = 0;
+  let check = 0;
+  const server = createServer(async (req, res) => {
+    const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (req.method === "POST" && path === "/v1/swap") swap++;
+    if (req.method === "POST" && path === "/v1/checkstate") check++;
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
+    const body = Buffer.concat(chunks);
+    const sent = await fetch(target + (req.url ?? "/"), {
+      method: req.method,
+      headers: req.headers["content-type"] ? { "content-type": String(req.headers["content-type"]) } : undefined,
+      body: req.method === "GET" || req.method === "HEAD" ? undefined : body,
+    });
+    const buf = Buffer.from(await sent.arrayBuffer());
+    res.writeHead(sent.status, { "content-type": sent.headers.get("content-type") ?? "application/json", "content-length": buf.length });
+    res.end(buf);
+  });
+  const port = await freePort();
+  await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", () => resolve()));
+  return {
+    url: `http://127.0.0.1:${port}`,
+    swap: () => swap,
+    check: () => check,
+    close: () => new Promise((ok) => { server.closeAllConnections?.(); server.close(() => ok()); }),
+  };
+}
+
 function cashuOffer(amount: number, mintUrl: string) {
   return {
     kind: "cashu" as const,
@@ -510,6 +574,116 @@ test("mode cashu: a swap the mint signs and then answers 400 is restored, and a 
 
 test("mode cashu: a swap the mint signs and then answers plain 400 text is restored, and a retry does not post that input", async () => {
   await signedThenRefused("http-400-text", "http-400-text.json");
+});
+
+test("mode cashu: a 400 before the mint signs leaves every input unspent, removes the pending file, and does not post again", async () => {
+  const path = writeHeld("refuse-400.json", [32, 64]);
+  const beforeText = readFileSync(path, "utf8");
+  const inputs = [secretOf(path, 32), secretOf(path, 64)];
+  const pendingPath = path + ".swap-pending";
+  const swaps = mint.swaps();
+  const proxy = await countMint(mint.url);
+  mint.setFault("/v1/swap", "refuse");
+  try {
+    const r = await run("pay.mjs", ["--base", base, "--test"], { env: { ATTACKFEE_CASHU_SOURCE: path, ATTACKFEE_MINT_PROXY: proxy.url } });
+    assert.notEqual(r.code, 0);
+    assert.match(r.stdout + r.stderr, /mint refused/);
+    assert.equal(readFileSync(path, "utf8"), beforeText, "the file still holds every input");
+    assert.equal(absent(pendingPath), true, "the pending file is removed once every input is unspent");
+    assert.equal(proxy.swap(), 1, "the inputs are not posted again");
+    assert.ok(proxy.check() >= 1, "checkstate ran for the refused swap");
+    assert.equal(mint.swaps(), swaps, "the mint did not sign");
+    assert.deepEqual(await proofStates(inputs), ["UNSPENT", "UNSPENT"]);
+    assertMode(path, "wallet file");
+    assertQuiet(r, inputs);
+  } finally {
+    mint.setFault(null, null);
+    await proxy.close();
+  }
+});
+
+test("mode cashu: a later run resumes a swap the mint signed and then answered 400", async () => {
+  const path = writeHeld("sign-400-later.json", [32, 64]);
+  const keep64 = secretOf(path, 64);
+  const spent32 = secretOf(path, 32);
+  const pendingPath = path + ".swap-pending";
+  const swaps = mint.swaps();
+  mint.setFault("/v1/swap", "sign-then-400");
+  mint.setFault("/v1/restore", "network");
+  try {
+    const running = run("pay.mjs", ["--base", base, "--test"], { env: { ATTACKFEE_CASHU_SOURCE: path } });
+    await untilFile(pendingPath);
+    assertMode(pendingPath, "pending file");
+    await untilSwapped(swaps);
+    mint.setFault("/v1/swap", null);
+    const first = await running;
+    assert.notEqual(first.code, 0);
+    assert.match(first.stdout + first.stderr, /swap pending/);
+    assert.equal(mint.swaps() - swaps, 1, "the signed swap is not posted again in that run");
+    assert.equal(sum(path), 96, "the file still holds the inputs");
+    assert.equal(secretOf(path, 32), spent32);
+    assert.equal(secretOf(path, 64), keep64);
+    assert.equal(absent(pendingPath), false);
+    assertMode(pendingPath, "pending file");
+    assertMode(path, "wallet file");
+    const saved = JSON.parse(readFileSync(pendingPath, "utf8")) as { inputs?: { amount: number }[]; outputs?: unknown[] };
+    assert.deepEqual((saved.inputs ?? []).map((p) => p.amount), [32]);
+    assert.equal(Array.isArray(saved.outputs) && saved.outputs.length > 0, true);
+    mint.setFault(null, null);
+    const mid = mint.swaps();
+    const second = await run("pay.mjs", ["--base", base, "--test"], { env: { ATTACKFEE_CASHU_SOURCE: path } });
+    assert.equal(second.code, 0, second.stdout + second.stderr);
+    assert.match(second.stdout, /write: 200/);
+    assert.equal(sum(path), 96 - 10);
+    assert.equal(wallet(path).proofs.some((p) => p.secret === keep64), true);
+    assert.equal(wallet(path).proofs.some((p) => p.secret === spent32), false, "the spent input is not back in the file");
+    assert.equal(absent(pendingPath), true);
+    assert.equal(mint.swaps() - mid, 1, "the later run restores the signed outputs and does not post the spent input");
+    assertMode(path, "wallet file");
+    assertQuiet(first, [keep64, spent32]);
+    assertQuiet(second, [keep64, spent32, ...wallet(path).proofs.flatMap((p) => [p.secret, p.C])]);
+  } finally {
+    mint.setFault(null, null);
+  }
+});
+
+test("mode cashu: a stop after the outputs are saved and before the pending file is removed keeps every proof", async () => {
+  const path = writeHeld("stop-after-save.json", [32, 64]);
+  const keep64 = secretOf(path, 64);
+  const spent32 = secretOf(path, 32);
+  const pendingPath = path + ".swap-pending";
+  const swaps = mint.swaps();
+  const first = await run("pay.mjs", ["--base", base, "--test"], { env: { ATTACKFEE_CASHU_SOURCE: path, ATTACKFEE_STOP_AFTER: "wallet" } });
+  assert.notEqual(first.code, 0);
+  assert.match(first.stdout + first.stderr, /stopped after the swap outputs were saved/);
+  assert.doesNotMatch(first.stdout, /write: 200/, "redeem has not run");
+  assert.equal(absent(pendingPath), false, "the pending file is still beside the saved outputs");
+  const midFile = held(path);
+  assert.equal(midFile.proofs.some((p) => p.secret === spent32), false, "the spent input left the file with its outputs");
+  assert.equal(midFile.proofs.some((p) => p.secret === keep64), true);
+  const parked = midFile.unconfirmed.flatMap((row) => row.proofs.map((p) => p.secret));
+  assert.ok(parked.length > 0, "the payment outputs were saved");
+  assert.equal(accounted(path), 96, "nothing was lost at the stop");
+  assert.equal(mint.swaps() - swaps, 1);
+  assertMode(pendingPath, "pending file");
+  assertMode(path, "wallet file");
+  assertQuiet(first, [keep64, spent32, ...parked]);
+  const posted = mint.swaps();
+  const second = await run("pay.mjs", ["--base", base, "--test"], { env: { ATTACKFEE_CASHU_SOURCE: path } });
+  assert.equal(second.code, 0, second.stdout + second.stderr);
+  assert.match(second.stdout, /write: 200/);
+  const after = held(path);
+  assert.equal(after.proofs.some((p) => p.secret === keep64), true, "the proof that was not swapped is still there");
+  assert.equal(after.proofs.some((p) => p.secret === spent32), false);
+  const stillParked = after.unconfirmed.flatMap((row) => row.proofs.map((p) => p.secret));
+  for (const secret of parked) assert.equal(stillParked.includes(secret), true, "the saved payment outputs stay parked");
+  assert.equal(after.proofs.some((p) => parked.includes(p.secret)), false, "parked outputs are not spendable again");
+  assert.deepEqual(await proofStates(parked), parked.map(() => "UNSPENT"));
+  assert.equal(accounted(path), 96 - 10, "one payment left; the stopped outputs are still held");
+  assert.equal(absent(pendingPath), true);
+  assert.equal(mint.swaps() - posted, 2, "a new covering swap and the site; the spent input is not posted again");
+  assertMode(path, "wallet file");
+  assertQuiet(second, [keep64, spent32, ...parked, ...after.proofs.flatMap((p) => [p.secret])]);
 });
 
 test("cashuPayer sends an exact subset and does not swap the proof that was not needed", async () => {
