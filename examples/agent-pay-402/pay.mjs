@@ -7,7 +7,9 @@
 //   --mode cashu (default): pays the cashu offer from the wallet file named by ATTACKFEE_CASHU_SOURCE
 //     (mode 0600; fund.mjs makes one). An exact amount is sent as it is. A larger one swaps only
 //     a covering subset: the blinded outputs are saved beside the file before the mint call, and
-//     a timed-out swap is restored. Change is written back to the same file. Then POST /v1/redeem for a
+//     any swap response that does not carry the signatures is restored from that file. The pending
+//     file is removed after those outputs are saved, or when every input is confirmed unspent.
+//     Change is written back to the same file. Then POST /v1/redeem for a
 //     one-use pass and re-send the write with `Authorization: Attackfee <pass>`.
 //   --mode invoice: prints the invoice offer's amount and invoice, waits for Enter once it is paid
 //     from any wallet, then presents `Authorization: L402 <macaroon>` for the pass and re-sends the
@@ -187,6 +189,8 @@ async function payCashu(o) {
   wallet.proofs = [...kept, ...fresh];
   wallet.unconfirmed = [...(wallet.unconfirmed ?? []), sent];
   await writeWallet(file, wallet);
+  // The suite stops here: outputs are on disk, and the pending file is still beside them.
+  if (process.env.ATTACKFEE_STOP_AFTER === "wallet") throw new Fail("stopped after the swap outputs were saved");
   await unlink(pendingPath).catch(() => {});
   say("paid: " + total(sent.proofs) + " sat; " + total(wallet.proofs) + " sat left in the wallet file (mode 0600)");
 

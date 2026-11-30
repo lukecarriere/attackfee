@@ -41,6 +41,11 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
+      # Before any build. npm test builds first, which would hide a suite that
+      # needs packages/widget/dist and does not build it itself.
+      - name: Agent pay suite on a clean checkout
+        run: node --test tests/agent-pay-402.test.ts
+
       - name: npm audit (high or critical)
         run: npm audit --audit-level=high
 
