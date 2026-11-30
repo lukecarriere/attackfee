@@ -5,8 +5,9 @@
 //
 // POSTs the write as an agent (`Attackfee-Client: agent`), reads the 402 and pays one offer:
 //   --mode cashu (default): pays the cashu offer from the wallet file named by ATTACKFEE_CASHU_SOURCE
-//     (mode 0600; fund.mjs makes one). An exact amount is sent as is; a larger one is swapped at
-//     the mint first and the change is written back to the same file. Then POST /v1/redeem for a
+//     (mode 0600; fund.mjs makes one). An exact amount is sent as it is. A larger one swaps only
+//     a covering subset: the blinded outputs are saved beside the file before the mint call, and
+//     a timed-out swap is restored. Change is written back to the same file. Then POST /v1/redeem for a
 //     one-use pass and re-send the write with `Authorization: Attackfee <pass>`.
 //   --mode invoice: prints the invoice offer's amount and invoice, waits for Enter once it is paid
 //     from any wallet, then presents `Authorization: L402 <macaroon>` for the pass and re-sends the
@@ -16,11 +17,12 @@
 // Prints status lines only: never a token, proof, secret, preimage or macaroon. The invoice is
 // printed in --mode invoice, because paying it is the point.
 import { createInterface } from "node:readline";
-import { cashuPayer } from "../../packages/agent/src/cashu-payer.ts";
+import { unlink } from "node:fs/promises";
+import { cashuPayer, restoreSavedSwap } from "../../packages/agent/src/cashu-payer.ts";
 import { decodeToken } from "../../packages/settlement-ln/src/cashu.ts";
 import { decodeBolt11 } from "../../packages/settlement-ln/src/bolt11.ts";
 import { toHex } from "../../packages/protocol/src/bytes.ts";
-import { Fail, mintProxy, proxiedFetch, readWallet, report, total, writeWallet } from "./proof-file.mjs";
+import { Fail, mintProxy, proxiedFetch, readSecretJson, readWallet, report, total, writeSecretFile, writeWallet } from "./proof-file.mjs";
 
 const DEFAULT_MAX_MSAT = 10_000;
 const FRESH_OFFERS = 3;
@@ -108,38 +110,82 @@ function exactSubset(proofs, target) {
   return out;
 }
 
+/** Secrets already recorded under unconfirmed, so a resumed swap must not add them again. */
+function parkedSecrets(wallet) {
+  const out = new Set();
+  for (const row of wallet.unconfirmed ?? []) {
+    const proofs = row && Array.isArray(row.proofs) ? row.proofs : [];
+    for (const p of proofs) if (p && typeof p.secret === "string") out.add(p.secret);
+  }
+  return out;
+}
+
+/**
+ * Finish a swap whose response was lost. The inputs stay in the file until the mint's signatures
+ * are back, and they are not posted again while that is unknown.
+ */
+async function recoverPending(file, wallet, proxy) {
+  const pendingPath = file + ".swap-pending";
+  const pending = await readSecretJson(pendingPath);
+  if (!pending) return;
+  if (pending.mint !== wallet.mint) throw new Fail("a swap is still pending; the proof file was not changed");
+  const transport = { fetch: proxiedFetch(proxy), lookup: proxy ? async () => ["1.1.1.1"] : undefined };
+  const got = await restoreSavedSwap(pending, transport);
+  if (got === "unknown") throw new Fail("a swap is still pending; the proof file was not changed");
+  if (got === "empty") {
+    await unlink(pendingPath).catch(() => {});
+    return;
+  }
+  const spent = new Set(Array.isArray(pending.inputs) ? pending.inputs.map((p) => p && p.secret) : []);
+  const have = new Set(wallet.proofs.map((p) => p.secret));
+  const parked = parkedSecrets(wallet);
+  const back = [...hexProofs(got.pay), ...(got.change ? hexProofs(got.change) : [])].filter((p) => !have.has(p.secret) && !parked.has(p.secret));
+  wallet.proofs = [...wallet.proofs.filter((p) => !spent.has(p.secret)), ...back];
+  await writeWallet(file, wallet);
+  await unlink(pendingPath).catch(() => {});
+}
+
 async function payCashu(o) {
   const file = process.env.ATTACKFEE_CASHU_SOURCE ?? "";
   if (!file) throw new Fail("set ATTACKFEE_CASHU_SOURCE to the wallet file (fund.mjs makes one)");
   const wallet = await readWallet(file); // refuses a file group or others can read, before any request
   if (!wallet) throw new Fail("the wallet file does not exist");
   const proxy = mintProxy();
+  await recoverPending(file, wallet, proxy);
   const offer = await offerFor(o);
   if (offer.exp * 1000 <= Date.now()) throw new Fail("the offer has expired; run again");
-  // Proofs that add up to the offer exactly are sent as they are (no swap by this client); the rest
-  // stay in the file untouched. Otherwise every held proof goes into one swap and the change comes back.
+  // An exact subset is sent as it is. Otherwise the payer swaps only a covering subset and
+  // reports which secrets left, so the rest stay in the file.
   const exact = exactSubset(wallet.proofs, offer.amount);
-  const inputs = exact ?? wallet.proofs;
+  const pendingPath = file + ".swap-pending";
   let change = null;
-  const pay = cashuPayer({ proofs: inputs, mint: wallet.mint }, {
+  let spentSecrets = exact ? exact.map((p) => p.secret) : null;
+  const pay = cashuPayer({ proofs: exact ?? wallet.proofs, mint: wallet.mint }, {
     fetch: proxiedFetch(proxy),
     lookup: proxy ? async () => ["1.1.1.1"] : undefined,
     onChange: (t) => { change = t; },
+    onSpend: (secrets) => { spentSecrets = secrets; },
+    beforeSwap: (pending) => writeSecretFile(pendingPath, pending),
   });
   let token;
   try {
     token = await pay(offer);
   } catch (e) {
     const m = e && typeof e.message === "string" ? e.message.replace(/^pay: /, "") : "failed";
+    if (!m.includes("swap pending")) await unlink(pendingPath).catch(() => {});
     throw new Fail("payment not made: " + m);
   }
-  // The inputs are spent at the mint once a swap happened (or are about to be sent as they are).
+  if (!spentSecrets) throw new Fail("payment not made: failed");
+  // The spent proofs are gone at the mint once a swap happened (or are about to be sent as they are).
   // Save the change and the sent proofs before redeeming, so nothing is lost if this run stops.
   const sent = { offer_id: offer.id, proofs: hexProofs(token) };
-  const used = new Set(inputs.map((p) => p.secret));
-  wallet.proofs = [...wallet.proofs.filter((p) => !used.has(p.secret)), ...(change ? hexProofs(change) : [])];
+  const used = new Set(spentSecrets);
+  const kept = wallet.proofs.filter((p) => !used.has(p.secret));
+  const fresh = (change ? hexProofs(change) : []).filter((p) => !used.has(p.secret) && !kept.some((k) => k.secret === p.secret));
+  wallet.proofs = [...kept, ...fresh];
   wallet.unconfirmed = [...(wallet.unconfirmed ?? []), sent];
   await writeWallet(file, wallet);
+  await unlink(pendingPath).catch(() => {});
   say("paid: " + total(sent.proofs) + " sat; " + total(wallet.proofs) + " sat left in the wallet file (mode 0600)");
 
   const r = await post(o, "/v1/redeem", JSON.stringify({ offer_id: offer.id, kind: "cashu", token, credential: offer.credential }));
