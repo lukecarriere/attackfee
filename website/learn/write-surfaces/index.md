@@ -57,5 +57,12 @@ A write surface is a route that changes something, or that costs you something r
 - [A person sends a contact form](/learn/write-surfaces/a-person-sends-a-contact-form)
 - [How to require a pass for POST requests](/learn/write-surfaces/how-to-require-a-pass-for-post-requests)
 - [A signup form overnight](/learn/write-surfaces/a-signup-form-overnight)
+- [Why review forms attract automated volume](/learn/write-surfaces/why-review-forms-attract-automated-volume)
+- [Protecting product reviews and ratings](/learn/write-surfaces/product-reviews-and-ratings)
+- [A review form overnight](/learn/write-surfaces/a-review-form-overnight)
+- [Protecting booking and appointment forms](/learn/write-surfaces/booking-and-appointment-forms)
+- [A booking form under volume](/learn/write-surfaces/a-booking-form-under-volume)
+- [Protecting file upload forms](/learn/write-surfaces/file-upload-forms)
+- [Protecting docs feedback and helpful buttons](/learn/write-surfaces/docs-feedback-and-helpful-buttons)
 
 The definition lives in [What is a write surface?](/learn/concepts/what-is-a-write-surface).

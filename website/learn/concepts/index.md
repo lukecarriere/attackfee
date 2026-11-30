@@ -79,5 +79,11 @@ These pages define Attackfee, write surfaces, and passes. They also show how to 
 - [How to show a visible check on a form](/learn/concepts/how-to-show-a-visible-check-on-a-form)
 - [Why self-hosted installs use a stub backend](/learn/concepts/why-self-hosted-installs-use-a-stub-backend)
 - [How to leave a search route free](/learn/concepts/how-to-leave-a-search-route-free)
+- [Why the visible check is off by default](/learn/concepts/why-the-visible-check-is-off-by-default)
+- [Why browsers earn a pass in the background](/learn/concepts/why-browsers-earn-a-pass-in-the-background)
+- [What happens if a pass expires before you send](/learn/concepts/what-happens-if-a-pass-expires-before-you-send)
+- [What happens when cookies are blocked](/learn/concepts/what-happens-when-cookies-are-blocked)
+- [How to add Attackfee to a form created in JavaScript](/learn/concepts/how-to-add-attackfee-to-a-form-created-in-javascript)
+- [How to handle a refused write in your own client](/learn/concepts/how-to-handle-a-refused-write-in-your-own-client)
 
 The [docs](/docs) are the install path. The [demo](/demo) is a contact form protected as a write.
