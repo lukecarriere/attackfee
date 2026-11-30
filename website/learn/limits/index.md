@@ -42,5 +42,6 @@ Attackfee prices writes and leaves reads free. It does not identify the caller, 
 - [Why page-view gating should stay off](/learn/limits/why-page-view-gating-should-stay-off)
 - [What Attackfee keeps, and what it does not](/learn/limits/what-attackfee-keeps)
 - [How to set the challenge rate limit](/learn/limits/how-to-set-the-challenge-rate-limit)
+- [What the challenge rate limit means on a shared network](/learn/limits/challenge-rate-limits-on-a-shared-network)
 
 The product privacy statement for the public site is at [/privacy](/privacy).
