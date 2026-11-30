@@ -13,7 +13,9 @@ import { join } from "node:path";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { startKeysetMint, type KeysetMint } from "../packages/settlement-ln/src/keyset-mint.ts";
-import { decodeTokenV4, encodeTokenV4 } from "../packages/settlement-ln/src/cashu.ts";
+import { decodeTokenV4, encodePaymentRequest, encodeTokenV4 } from "../packages/settlement-ln/src/cashu.ts";
+import { cashuPayer } from "../packages/agent/src/cashu-payer.ts";
+import { toHex } from "../packages/protocol/src/bytes.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const EX = ROOT + "examples/agent-pay-402/";
@@ -291,4 +293,281 @@ test("R4 mode cashu: when held proofs add up to the offer exactly, pay.mjs sends
   assert.equal(left.reduce((n, p) => n + p.amount, 0), 40);
   assert.ok(left.every((p) => before.includes(p.secret)), "the rest are the original proofs, untouched");
   assertQuiet(r, before);
+});
+
+/** Proofs the loopback mint just signed, as the wallet file stores them. */
+function issued(amount: number) {
+  return decodeTokenV4(mint.token(amount)).proofs.map((p) => ({ amount: p.amount, id: toHex(p.id), secret: p.secret, C: toHex(p.C) }));
+}
+
+/** A 0600 wallet whose proofs are exactly `amounts` (one proof each, when the amount is a denomination). */
+function writeHeld(name: string, amounts: number[]): string {
+  const proofs = amounts.flatMap(issued);
+  const path = join(dir, name);
+  writeFileSync(path, JSON.stringify({ mint: MINT, unit: "sat", proofs }, null, 1) + "\n", { mode: 0o600 });
+  return path;
+}
+
+function secretOf(path: string, amount: number): string {
+  const found = wallet(path).proofs.find((p) => p.amount === amount);
+  assert.ok(found, "missing a proof of the expected amount");
+  return found.secret;
+}
+
+function amountsOf(path: string): number[] {
+  return wallet(path).proofs.map((p) => p.amount).sort((a, b) => a - b);
+}
+
+function absent(path: string): boolean {
+  try { statSync(path); return false; } catch { return true; }
+}
+
+async function untilSwapped(before: number): Promise<void> {
+  const start = Date.now();
+  while (mint.swaps() === before) {
+    if (Date.now() - start > 10_000) throw new Error("the swap was not posted");
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
+async function untilFile(path: string): Promise<void> {
+  const start = Date.now();
+  while (absent(path)) {
+    if (Date.now() - start > 10_000) throw new Error("the pending file was not written");
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
+/** Mode bits only. A looser create, or a missing chmod that leaves one, fails this. */
+function assertMode(path: string, label: string) {
+  assert.equal(statSync(path).mode & 0o777, 0o600, label);
+}
+
+function cashuOffer(amount: number, mintUrl: string) {
+  return {
+    kind: "cashu" as const,
+    id: "cover",
+    credential: "cover",
+    amount,
+    amount_msat: amount * 1000,
+    unit: "sat",
+    mint: mintUrl,
+    exp: Math.floor(Date.now() / 1000) + 120,
+    request: encodePaymentRequest({ a: amount, u: "sat", m: [mintUrl] }),
+  };
+}
+
+test("mode cashu: a covering subset is swapped and the larger proofs stay in the file", async () => {
+  const path = writeHeld("cover.json", [8, 32, 64]);
+  const keep8 = secretOf(path, 8);
+  const keep64 = secretOf(path, 64);
+  const spent32 = secretOf(path, 32);
+  const swaps = mint.swaps();
+  const r = await run("pay.mjs", ["--base", base, "--test"], { env: { ATTACKFEE_CASHU_SOURCE: path } });
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /write: 200/);
+  assert.equal(sum(path), 104 - 10, "start minus the offer; the mint fee on this keyset is zero");
+  assert.deepEqual(amountsOf(path), [2, 4, 8, 16, 64]);
+  const after = wallet(path).proofs;
+  assert.equal(after.some((p) => p.secret === keep8), true, "the 8 was not needed");
+  assert.equal(after.some((p) => p.secret === keep64), true, "the 64 was not needed");
+  assert.equal(after.some((p) => p.secret === spent32), false, "the 32 was the swap input");
+  assert.equal(mint.swaps() - swaps, 2, "one client swap of the subset, then the site's swap");
+  assert.equal(statSync(path).mode & 0o777, 0o600);
+  assert.equal(absent(path + ".swap-pending"), true);
+  assertQuiet(r, [keep8, keep64, spent32, ...after.flatMap((p) => [p.secret, p.C])]);
+});
+
+test("mode cashu: a swap the mint accepted and then dropped is restored and the larger proof stays", async () => {
+  const path = writeHeld("drop.json", [32, 64]);
+  const keep64 = secretOf(path, 64);
+  const swaps = mint.swaps();
+  mint.setFault("/v1/swap", "drop-after");
+  try {
+    const pending = run("pay.mjs", ["--base", base, "--test"], { env: { ATTACKFEE_CASHU_SOURCE: path } });
+    await untilSwapped(swaps);
+    mint.setFault("/v1/swap", null);
+    const r = await pending;
+    assert.equal(r.code, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /write: 200/);
+    assert.equal(sum(path), 96 - 10);
+    assert.equal(wallet(path).proofs.some((p) => p.secret === keep64), true);
+    assert.equal(mint.swaps() - swaps, 2, "the dropped swap is not posted again");
+    assert.equal(absent(path + ".swap-pending"), true);
+    assertQuiet(r, [keep64, ...wallet(path).proofs.flatMap((p) => [p.secret, p.C])]);
+  } finally {
+    mint.setFault(null, null);
+  }
+});
+
+test("mode cashu: a swap the mint accepted and answered 500 is restored from the saved outputs", async () => {
+  const path = writeHeld("http500.json", [32, 64]);
+  const keep64 = secretOf(path, 64);
+  const swaps = mint.swaps();
+  mint.setFault("/v1/swap", "http-500-json");
+  try {
+    const pending = run("pay.mjs", ["--base", base, "--test"], { env: { ATTACKFEE_CASHU_SOURCE: path } });
+    await untilSwapped(swaps);
+    mint.setFault("/v1/swap", null);
+    const r = await pending;
+    assert.equal(r.code, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /write: 200/);
+    assert.equal(sum(path), 96 - 10);
+    assert.equal(wallet(path).proofs.some((p) => p.secret === keep64), true);
+    assert.equal(mint.swaps() - swaps, 2, "a 5xx does not post the same inputs again");
+    assert.equal(absent(path + ".swap-pending"), true);
+    assertQuiet(r, [keep64]);
+  } finally {
+    mint.setFault(null, null);
+  }
+});
+
+test("mode cashu: a dropped swap whose restore does not answer leaves a 0600 pending file a later run can finish", async () => {
+  const path = writeHeld("resume.json", [32, 64]);
+  const keep64 = secretOf(path, 64);
+  const swaps = mint.swaps();
+  mint.setFault("/v1/swap", "drop-after");
+  mint.setFault("/v1/restore", "network");
+  try {
+    const pendingPath = path + ".swap-pending";
+    const pending = run("pay.mjs", ["--base", base, "--test"], { env: { ATTACKFEE_CASHU_SOURCE: path } });
+    await untilFile(pendingPath);
+    assertMode(pendingPath, "pending file");
+    assertMode(path, "wallet file");
+    await untilSwapped(swaps);
+    mint.setFault("/v1/swap", null);
+    const first = await pending;
+    assert.notEqual(first.code, 0);
+    assert.match(first.stdout + first.stderr, /swap pending/);
+    assert.equal(sum(path), 96, "the file still holds the inputs");
+    assert.equal(amountsOf(path).join(","), "32,64");
+    assertMode(pendingPath, "pending file");
+    assertMode(path, "wallet file");
+    const saved = JSON.parse(readFileSync(pendingPath, "utf8"));
+    assert.deepEqual((saved.inputs ?? []).map((p: { amount: number }) => p.amount), [32]);
+    assert.equal(Array.isArray(saved.outputs) && saved.outputs.length > 0, true);
+    const hidden = [
+      keep64,
+      ...(saved.inputs ?? []).flatMap((p: { secret?: string; C?: string }) => [p.secret, p.C]),
+      ...(saved.outputs ?? []).flatMap((p: { secret?: string; r?: string; B_?: string }) => [p.secret, p.r, p.B_]),
+    ].filter((s): s is string => typeof s === "string");
+    assertQuiet(first, hidden);
+    mint.setFault(null, null);
+    const second = await run("pay.mjs", ["--base", base, "--test"], { env: { ATTACKFEE_CASHU_SOURCE: path } });
+    assert.equal(second.code, 0, second.stdout + second.stderr);
+    assert.match(second.stdout, /write: 200/);
+    assert.equal(sum(path), 96 - 10);
+    assert.equal(wallet(path).proofs.some((p) => p.secret === keep64), true);
+    assert.equal(absent(pendingPath), true);
+    assertMode(path, "wallet file");
+    assertQuiet(second, hidden);
+  } finally {
+    mint.setFault(null, null);
+  }
+});
+
+async function signedThenRefused(fault: string, name: string) {
+  const path = writeHeld(name, [32, 64]);
+  const keep64 = secretOf(path, 64);
+  const spent32 = secretOf(path, 32);
+  const pendingPath = path + ".swap-pending";
+  const swaps = mint.swaps();
+  mint.setFault("/v1/swap", fault);
+  try {
+    const running = run("pay.mjs", ["--base", base, "--test"], { env: { ATTACKFEE_CASHU_SOURCE: path } });
+    await untilFile(pendingPath);
+    assertMode(pendingPath, "pending file");
+    assertMode(path, "wallet file");
+    await untilSwapped(swaps);
+    mint.setFault("/v1/swap", null);
+    const first = await running;
+    assert.equal(first.code, 0, first.stdout + first.stderr);
+    assert.match(first.stdout, /write: 200/);
+    assert.equal(sum(path) + 10, 96, "pay plus what remains is the start total");
+    assert.equal(wallet(path).proofs.some((p) => p.secret === keep64), true);
+    assert.equal(wallet(path).proofs.some((p) => p.secret === spent32), false, "the spent input left the file only with its outputs");
+    assert.equal(mint.swaps() - swaps, 2, "one client swap, then the site; the spent input was not posted again");
+    assert.equal(absent(pendingPath), true);
+    assertMode(path, "wallet file");
+    const mid = mint.swaps();
+    const second = await run("pay.mjs", ["--base", base, "--test"], { env: { ATTACKFEE_CASHU_SOURCE: path } });
+    assert.equal(second.code, 0, second.stdout + second.stderr);
+    assert.equal(sum(path) + 20, 96);
+    assert.equal(wallet(path).proofs.some((p) => p.secret === spent32), false);
+    assert.equal(wallet(path).proofs.some((p) => p.secret === keep64), true, "the later pay did not need the large proof");
+    assert.equal(mint.swaps() - mid, 2, "the retry posts a different proof, not the spent input");
+    assertMode(path, "wallet file");
+    assertQuiet(first, [keep64, spent32]);
+    assertQuiet(second, [keep64, spent32]);
+  } finally {
+    mint.setFault(null, null);
+  }
+}
+
+test("mode cashu: a swap the mint signs and then answers 400 is restored, and a retry does not post that input", async () => {
+  await signedThenRefused("sign-then-400", "sign-then-400.json");
+});
+
+test("mode cashu: a swap the mint signs and then answers plain 400 text is restored, and a retry does not post that input", async () => {
+  await signedThenRefused("http-400-text", "http-400-text.json");
+});
+
+test("cashuPayer sends an exact subset and does not swap the proof that was not needed", async () => {
+  const small = issued(10);
+  const extra = issued(64);
+  const swaps = mint.swaps();
+  let change = "";
+  const payer = cashuPayer({ proofs: [...small, ...extra], mint: mint.url }, { onChange: (t) => { change = t; } });
+  const token = await payer(cashuOffer(10, mint.url));
+  assert.equal(mint.swaps(), swaps, "an exact subset is sent with no client swap");
+  assert.equal(decodeTokenV4(token).proofs.reduce((n, p) => n + p.amount, 0), 10);
+  assert.equal(decodeTokenV4(change).proofs.some((p) => p.secret === extra[0].secret), true);
+  assert.equal(decodeTokenV4(change).proofs.reduce((n, p) => n + p.amount, 0), 64);
+});
+
+test("cashuPayer restores a swap whose response is aborted after the mint has accepted it", async () => {
+  const parts = [8, 32, 64].flatMap((amount) => issued(amount));
+  const swaps = mint.swaps();
+  let posts = 0;
+  let inputAmounts: number[] = [];
+  let savedBeforePost = false;
+  let savedAmounts: number[] = [];
+  let change = "";
+  const payer = cashuPayer({ proofs: parts, mint: mint.url }, {
+    onChange: (t) => { change = t; },
+    beforeSwap: (pending) => {
+      savedBeforePost = true;
+      savedAmounts = pending.inputs.map((p) => p.amount);
+    },
+    fetch: async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/v1/swap")) {
+        posts++;
+        if (!savedBeforePost) throw new Error("blinded outputs were not saved before the swap");
+        const body = JSON.parse(String(init?.body));
+        inputAmounts = (body.inputs ?? []).map((p: { amount: number }) => p.amount);
+        const sent = await fetch(url, { method: "POST", headers: init?.headers, body: init?.body });
+        await sent.arrayBuffer();
+        const signal = init?.signal;
+        await new Promise((_resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error("the mint call was not aborted")), 5_000);
+          const onAbort = () => { clearTimeout(timer); reject(new DOMException("The operation was aborted", "AbortError")); };
+          if (!signal) { clearTimeout(timer); reject(new Error("no abort signal")); return; }
+          signal.addEventListener("abort", onAbort, { once: true });
+          if (signal.aborted) onAbort();
+        });
+      }
+      return fetch(input, init);
+    },
+  });
+  const token = await payer(cashuOffer(10, mint.url));
+  assert.equal(posts, 1, "the inputs are not posted again while the first swap is unresolved");
+  assert.equal(mint.swaps() - swaps, 1);
+  assert.deepEqual(inputAmounts, [32]);
+  assert.deepEqual(savedAmounts, [32]);
+  assert.equal(decodeTokenV4(token).proofs.reduce((n, p) => n + p.amount, 0), 10);
+  const back = decodeTokenV4(change).proofs;
+  assert.equal(back.reduce((n, p) => n + p.amount, 0), 8 + 64 + 22);
+  assert.equal(back.some((p) => p.secret === parts.find((p) => p.amount === 64)?.secret), true);
+  assert.equal(back.some((p) => p.secret === parts.find((p) => p.amount === 8)?.secret), true);
 });
