@@ -34,23 +34,22 @@ jobs:
           coverage: none
           tools: composer
 
-      - name: Install PHP dependencies
-        working-directory: packages/server-php
-        run: composer install --no-interaction --no-progress
-
       - name: Install Node dependencies
         run: npm ci
 
+      # PHP library and the Chromium headless shell. Does not build.
+      - name: Set up test dependencies
+        run: npm run setup
+
       # Before any build. npm test builds first, which would hide a suite that
-      # needs packages/widget/dist and does not build it itself.
+      # needs packages/widget/dist and does not build it itself. setup (above)
+      # installs the PHP library and the browser shell. This suite builds the
+      # widget when dist is missing (tests/ensure-widget.ts).
       - name: Agent pay suite on a clean checkout
         run: node --test tests/agent-pay-402.test.ts
 
       - name: npm audit (high or critical)
         run: npm audit --audit-level=high
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
 
       - name: Test
         run: npm test

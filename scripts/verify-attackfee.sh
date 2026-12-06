@@ -163,8 +163,9 @@ if want install; then
     record install SKIP "skip-install"
   else
     # set -e is off for the whole group. Each status is kept; a later success cannot hide an earlier failure.
-    # --with-deps needs apt. A mirror error falls back to the browser download. The step fails when that
-    # download fails too, because the browser tests then cannot run.
+    # setup installs the PHP library and the Chromium headless shell. --with-deps needs apt. A mirror
+    # error falls back to the browser download. The step fails when that download fails too, because
+    # the browser tests then cannot run. Exit 2 is the PHP library. Exit 3 is the browser shell.
     npm_status=1
     composer_status=1
     playwright_status=1
@@ -173,18 +174,14 @@ if want install; then
       echo "node $(node -v) php $(php -v | head -n 1)"
       (cd "$TREE" && npm ci)
       npm_status=$?
-      (cd "$TREE/packages/server-php" && composer install --no-interaction --no-progress)
-      composer_status=$?
-      if (cd "$TREE" && npx playwright install --with-deps chromium); then
+      (cd "$TREE" && node scripts/setup-test.mjs)
+      setup_status=$?
+      if [[ "$setup_status" -eq 0 ]]; then
+        composer_status=0
         playwright_status=0
-      else
-        echo "playwright install --with-deps failed; installing the browser without system packages"
-        if (cd "$TREE" && npx playwright install chromium); then
-          playwright_status=0
-        else
-          echo "playwright browser install failed; browser tests that need chromium cannot run"
-          playwright_status=1
-        fi
+      elif [[ "$setup_status" -eq 3 ]]; then
+        composer_status=0
+        playwright_status=1
       fi
     } >"$OUT/install.log" 2>&1
     set -e

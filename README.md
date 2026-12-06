@@ -61,15 +61,17 @@ The wire protocol, the work rule and shared test vectors are in [docs/protocol.m
 Node 22.18 or newer (TypeScript runs directly with Node's type stripping). PHP 8.1+ with Composer for the PHP vector test (ext-sodium for hardened mode).
 
 ```sh
-npm install
-(cd packages/server-php && composer install)
-npm run demo        # http://localhost:8787  (ATTACKFEE_WORK_MODE=hardened for the memory-hard mode)
+npm ci
+npm run setup       # PHP library, and the Chromium headless shell (npx playwright install chromium --only-shell). Does not build.
 npm test            # build, typecheck, copy lint, all tests, PHP vectors
+npm run demo        # http://localhost:8787  (ATTACKFEE_WORK_MODE=hardened for the memory-hard mode)
 npm run bench       # solve times, standard and hardened, desktop and phone-like
 npm run agent-pay -- --writes 5   # with the demo running: an automated client pays per request (test backend, no real money)
 packages/wp-attackfee/dev/setup-local-wp.sh   # local WordPress with the plugin: http://127.0.0.1:8888 (see packages/wp-attackfee/README.md)
 npm run dev -w packages/edge-cf   # the edge worker under wrangler dev, local only (see packages/edge-cf/README.md)
 ```
+
+`npm run setup` is `composer install` in `packages/server-php` and the headless shell the homepage JSON-LD check launches. It does not build. `npm test` builds first. The pay suite also builds the widget when `packages/widget/dist` is missing.
 
 A read-only check of the live origin (agent manifest, `/llms.txt` as plain text, an unpaid 402 with an `X-Cashu` header, and a gitleaks scan of this checkout):
 
