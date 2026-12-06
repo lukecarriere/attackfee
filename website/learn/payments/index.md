@@ -43,5 +43,9 @@ These pages explain HTTP 402 and the paid path for automated clients. People nev
 - [What fields /v1/price returns](/learn/payments/what-fields-v1-price-returns)
 - [How to request a work-only challenge](/learn/payments/how-to-request-a-work-only-challenge)
 - [When the converted price is hidden](/learn/payments/when-the-converted-price-is-hidden)
+- [How to run the agent payment example](/learn/payments/how-to-run-the-agent-payment-example)
+- [What happens if a payment step is interrupted](/learn/payments/what-happens-if-a-payment-step-is-interrupted)
+- [What to do if a payment offer expires before you pay](/learn/payments/what-to-do-if-a-payment-offer-expires-before-you-pay)
+- [Why you should not hardcode a price](/learn/payments/why-you-should-not-hardcode-a-price)
 
 A client should also read [What is /.well-known/attackfee.json?](/learn/agents/well-known-attackfee-json) and use only methods that file lists as live.
