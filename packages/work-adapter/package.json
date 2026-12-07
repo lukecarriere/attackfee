@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Work engine adapter: issues and verifies ALTCHA v2 proof-of-work (self-hosted, no network calls) behind the Attackfee /v1 facade.",
   "license": "MIT",
+  "publishConfig": { "provenance": false },
   "dependencies": {
     "altcha-lib": "2.5.0",
     "hash-wasm": "4.12.0"

@@ -9,7 +9,7 @@ What it doesn't do: it doesn't gate page views, block crawlers, filter network f
 
 Attackfee checks writes, not page views. Leave public pages open so people and answer engines can read you. Turn Attackfee on for comments, forms, logins, and APIs.
 
-> Not published yet. Today Attackfee runs from a clone (see [Run it locally](#run-it-locally)). The WordPress plugin runs locally only (packages/wp-attackfee). The edge worker (packages/edge-cf) runs attackfee.dev.
+> `@attackfee/widget`, `@attackfee/server`, `@attackfee/agent`, and `@attackfee/mcp` are on npm at 0.1.0. Install one with `npm install @attackfee/widget` (the same form for the other three). A clone still runs the local demo (see [Run it locally](#run-it-locally)). The WordPress plugin runs locally only (packages/wp-attackfee). The edge worker (packages/edge-cf) runs attackfee.dev.
 
 ## How it works
 
@@ -102,7 +102,7 @@ It does not follow the redirect. `bash scripts/check-www-redirect.sh --self-chec
 
 The Node packages are MIT. The WordPress plugin and the PHP library are GPL-2.0-or-later.
 
-The repository is [MIT](LICENSE) too. The npm names are `@attackfee/widget`, `@attackfee/server`, `@attackfee/agent` and `@attackfee/mcp` (not published yet). The WordPress plugin is `packages/wp-attackfee` and the PHP library is `packages/server-php`.
+The repository is [MIT](LICENSE) too. Install the npm packages with `npm install @attackfee/widget`, `npm install @attackfee/server`, `npm install @attackfee/agent`, and `npm install @attackfee/mcp` (0.1.0). The WordPress plugin is `packages/wp-attackfee` and the PHP library is `packages/server-php`.
 
 ## Credits
 

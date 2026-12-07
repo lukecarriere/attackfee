@@ -41,7 +41,7 @@ An automated client reads the site's `/.well-known/attackfee.json`, sends `Attac
 
 `GET /v1/price` returns the current price for an action. Do not hardcode a dollar figure.
 
-The `@attackfee/agent` and `@attackfee/mcp` packages walk this path for you. They are not on a public package registry yet; install them from a clone. `@attackfee/agent` does the work and retries once. A runnable payment example is in the project's examples directory. The MCP package exposes tools against a site that already has Attackfee on it.
+The `@attackfee/agent` and `@attackfee/mcp` packages walk this path for you. Install them with `npm install @attackfee/agent` and `npm install @attackfee/mcp`. A clone can install either package by path after `npm install` and `npm run build`. `@attackfee/agent` does the work and retries once. A runnable payment example is in the project's examples directory. The MCP package exposes tools against a site that already has Attackfee on it.
 
 On a typical self-hosted install, only the work path is live. A self-hosted server uses a stub backend by default.
 

@@ -1,6 +1,6 @@
 ---
 title: How to run the Node server and Express middleware
-description: Install @attackfee/server from a clone, serve the /v1 API and the page script with Attackfee.router, and check writes with Attackfee.middleware. Reads stay free.
+description: Install @attackfee/server with npm install @attackfee/server, serve the /v1 API and the page script with Attackfee.router, and check writes with Attackfee.middleware. Reads stay free.
 hub: concepts
 slug: node-server-and-express
 type: how-to
@@ -29,11 +29,12 @@ faq:
 
 # How to run the Node server and Express middleware
 
-`@attackfee/server` is the Node issuer. It is not on a public package registry yet. From a clone, run `npm install` and `npm run build`, then install `packages/server-node` by path. You need Node 22.18 or newer.
+`@attackfee/server` is the Node issuer. Install it with `npm install @attackfee/server`. From a clone, run `npm install` and `npm run build`, then install `packages/server-node` by path. You need Node 22.18 or newer.
 
 ```sh
-# From a clone of this repo: npm install && npm run build
-npm install /path/to/attackfee/packages/server-node express
+npm install @attackfee/server express
+# Or, from a clone, after npm install and npm run build:
+# npm install /path/to/attackfee/packages/server-node express
 ```
 
 `secret` in the config is at least 16 characters. Put it in the environment. Do not commit it.

@@ -3,8 +3,9 @@
 `@attackfee/widget` is `attackfee.js` for forms. Version 0.1.0. The files are self-hosted: your server serves them, and the page loads them from your own origin.
 
 ```sh
-# From a clone of this repo: npm install && npm run build
-npm install /path/to/attackfee/packages/widget
+npm install @attackfee/widget
+# Or, from a clone, after npm install and npm run build:
+# npm install /path/to/attackfee/packages/widget
 ```
 
 ```html

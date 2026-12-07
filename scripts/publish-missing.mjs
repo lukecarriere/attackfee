@@ -72,7 +72,8 @@ export async function publishMissing(dirs, { registry, fetchImpl, publish = fals
     console.log(line);
     lines.push(line);
     if (run) await run(dir, pkg);
-    else execFileSync("npm", ["publish", "--provenance"], { cwd: resolve(dir), stdio: "inherit" });
+    // 0.1.0 was published without provenance. publishConfig.provenance is false, so this does not pass --provenance.
+    else execFileSync("npm", ["publish"], { cwd: resolve(dir), stdio: "inherit" });
   }
   return lines;
 }

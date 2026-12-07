@@ -22,14 +22,14 @@ faq:
   - q: "What Node version do I need?"
     a: "Node 22.18 or newer."
   - q: "Are the packages on a public registry?"
-    a: "No. Work from a clone. Run npm install first."
+    a: "Yes. Install them with npm install @attackfee/widget, npm install @attackfee/server, npm install @attackfee/agent, and npm install @attackfee/mcp. The local demo still starts from a clone."
   - q: "Can I try memory-hard mode?"
     a: "The project README documents an environment variable for that mode. It is off by default, and no real phone has been measured."
 ---
 
 # How to run the local demo
 
-From a clone of the project, install dependencies and start the local demo. You need Node 22.18 or newer. The packages are not on a public package registry yet.
+From a clone of the project, install dependencies and start the local demo. You need Node 22.18 or newer. The npm packages install with `npm install @attackfee/widget`, and the same form for `@attackfee/server`, `@attackfee/agent`, and `@attackfee/mcp`.
 
 ```sh
 npm install

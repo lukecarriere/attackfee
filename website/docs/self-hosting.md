@@ -4,7 +4,7 @@ Attackfee runs on your server. Nothing is sent to us. Page views stay free. Chec
 
 ## Packages
 
-The packages are not on npm yet. From a clone of this repo, run `npm install` and `npm run build`, then install each package by path and run it yourself. You do not need a hosted worker to do that.
+Install `@attackfee/widget`, `@attackfee/server`, `@attackfee/agent`, and `@attackfee/mcp` with `npm install @attackfee/widget` and the same form for the other three. From a clone of this repo, run `npm install` and `npm run build`, then install a package by path. You do not need a hosted worker to do that.
 
 - `@attackfee/widget` serves the page script. See [Widget](/docs/widget).
 - `@attackfee/server` is the Node issuer. See [Server](/docs/server).

@@ -21,7 +21,7 @@ faq:
   - q: "How do I get a 402 instead of a 403?"
     a: "Send the Attackfee-Client: agent header when you write."
   - q: "Is the agent package on a public registry?"
-    a: "No. Install @attackfee/agent from a clone, after npm install and npm run build, by path."
+    a: "Yes. Install it with npm install @attackfee/agent. A clone can install the package by path after npm install and npm run build."
   - q: "Can I skip the cost because I own the site?"
     a: "No. There is no allow list. Your own script uses the same work or payment path as any other client."
   - q: "Does every site take payment?"
@@ -34,7 +34,7 @@ If you are building an agent that writes to a public site, Attackfee leaves the 
 
 Send `Attackfee-Client: agent` on the write. Read `/.well-known/attackfee.json` and `/v1/price` first. Without a valid pass you get a 402, with a `challenge_url` for the work and a price when payments are on. Present the pass as `Authorization: Attackfee <pass>`. A paid pass, when that path is on, covers one write and lasts at most 60 seconds.
 
-The `@attackfee/agent` package does the work and retries once. It is not on a public package registry yet. A runnable payment example lives in the project's examples directory; the package does not pay a 402 offer by itself.
+The `@attackfee/agent` package does the work and retries once. Install it with `npm install @attackfee/agent`. A clone can install the package by path after `npm install` and `npm run build`. A runnable payment example lives in the project's examples directory; the package does not pay a 402 offer by itself.
 
 Payments are on for attackfee.dev. A self-hosted server uses a stub backend by default. Always do the work if payment is not actually offered as live.
 

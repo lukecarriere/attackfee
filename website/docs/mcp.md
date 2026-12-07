@@ -3,22 +3,24 @@
 `@attackfee/mcp` is a local MCP server for Attackfee's three write tools. Version 0.1.0. It speaks JSON-RPC on stdin and stdout, one message per line. It calls a site's existing `/v1` API and runs no network service of its own.
 
 ```sh
-# From a clone of this repo: npm install && npm run build
-npm install /path/to/attackfee/packages/mcp
+npm install @attackfee/mcp
+npx attackfee-mcp
 ```
 
 ```
-# From a clone, after npm install && npm run build:
+# From a clone, after npm install and npm run build:
 node packages/mcp/src/server.ts
 # or: node packages/mcp/dist/index.js
 ```
 
 ```json
 {
-  "command": "node",
-  "args": ["/path/to/attackfee/packages/mcp/src/server.ts"]
+  "command": "npx",
+  "args": ["attackfee-mcp"]
 }
 ```
+
+From a clone, `args` can be the path to `packages/mcp/src/server.ts` instead.
 
 ## Tools
 

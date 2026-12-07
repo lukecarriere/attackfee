@@ -1,3 +1,4 @@
 { "name": "@attackfee/protocol", "private": true, "version": "0.1.0", "license": "MIT", "type": "module",
+  "publishConfig": { "provenance": false },
   "description": "Attackfee wire protocol v1: challenges, work, passes.",
   "exports": { ".": "./src/index.ts", "./site-url": "./src/site-url.ts" } }

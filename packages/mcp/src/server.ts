@@ -6,7 +6,7 @@
 // caller identification: nothing about the caller is sent or stored. Counters are per UTC day with
 // no ids (M11), written to stderr as JSON lines (stdout carries the protocol).
 import { createInterface } from "node:readline";
-import { realpathSync, writeFileSync } from "node:fs";
+import { realpathSync, writeFileSync, writeSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { TOOLS, INPUT_SCHEMAS, PAID_CLASSES, type ToolName } from "../../server-node/src/manifest.ts";
 
@@ -159,7 +159,24 @@ function invokedDirectly(): boolean {
   }
 }
 
+const USAGE = `Usage: attackfee-mcp [-h|--help]
+
+Local MCP server for three write tools. Speaks JSON-RPC on stdin and stdout.
+It does not listen on a port. A tool call reads the site manifest and calls that site's /v1 API.
+
+  -h, --help    Print this help and exit
+`;
+
+/** --help and -h leave before stdin is read, so no tool call and no site request run. */
+function wantsHelp(argv: string[]): boolean {
+  return argv.includes("--help") || argv.includes("-h");
+}
+
 if (invokedDirectly()) {
+  if (wantsHelp(process.argv)) {
+    writeSync(1, USAGE);
+    process.exit(0);
+  }
   const counters = new DayCounters();
   const rl = createInterface({ input: process.stdin });
   let pending = 0;

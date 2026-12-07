@@ -100,7 +100,7 @@ test("a missing version is reported and left unpublished unless --publish is pas
   }
 });
 
-test("a missing version with --publish runs npm publish --provenance for that package only", async () => {
+test("a missing version with --publish runs npm publish for that package only", async () => {
   const present = packageDir("@attackfee/widget", "0.1.0");
   const missing = packageDir("@attackfee/server", "0.1.0");
   const routes: Record<string, { status: number; body?: unknown }> = {
@@ -113,7 +113,7 @@ test("a missing version with --publish runs npm publish --provenance for that pa
     const lines = await publishMissing([present, missing], {
       registry: registry.registry,
       publish: true,
-      run: (dir) => { published.push({ dir, args: ["publish", "--provenance"] }); },
+      run: (dir) => { published.push({ dir, args: ["publish"] }); },
     });
     assert.deepEqual(lines, [
       "publish: @attackfee/widget@0.1.0 is already on the registry; skipping",
@@ -209,7 +209,7 @@ test("cli --publish does not invoke npm when that exact version is already on th
   }
 });
 
-test("cli --publish invokes npm publish --provenance only for a version the registry does not have", async () => {
+test("cli --publish invokes npm publish only for a version the registry does not have", async () => {
   const present = packageDir("@attackfee/widget", "0.1.0");
   const missing = packageDir("@attackfee/server", "0.1.0");
   const routes: Record<string, { status: number; body?: unknown }> = {
@@ -225,7 +225,7 @@ test("cli --publish invokes npm publish --provenance only for a version the regi
     assert.match(result.stdout, /publish: @attackfee\/server@0\.1\.0 is not on the registry; publishing/);
     const [cwd, ...args] = readFileSync(npm.marker, "utf8").trim().split("\n");
     assert.equal(cwd, missing);
-    assert.deepEqual(args, ["publish", "--provenance"]);
+    assert.deepEqual(args, ["publish"]);
   } finally {
     await registry.close();
     rmSync(present, { recursive: true, force: true });

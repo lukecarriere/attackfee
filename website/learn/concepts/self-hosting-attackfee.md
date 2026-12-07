@@ -1,6 +1,6 @@
 ---
 title: How to self-host Attackfee
-description: Attackfee runs on your server. Nothing is sent to a hosted Attackfee service. Install the packages from a clone, or upload the WordPress plugin. Page views stay free.
+description: Attackfee runs on your server. Nothing is sent to a hosted Attackfee service. Install the npm packages, or upload the WordPress plugin. Page views stay free.
 hub: concepts
 slug: self-hosting-attackfee
 type: how-to
@@ -23,7 +23,7 @@ faq:
   - q: "Where does the secret live?"
     a: "In the environment, or a worker secret. It must be at least 16 characters. Do not commit it, and do not print it."
   - q: "Are the packages on a public registry?"
-    a: "No. From a clone, run npm install and npm run build, then install each package by path."
+    a: "Yes. Install them with npm install @attackfee/widget, npm install @attackfee/server, npm install @attackfee/agent, and npm install @attackfee/mcp. A clone can install a package by path after npm install and npm run build."
   - q: "Does self-hosting gate page views?"
     a: "No, not in the default config. Checks run where you installed them, and reads stay free."
 ---
@@ -32,7 +32,7 @@ faq:
 
 Attackfee runs on your server. Nothing about a visitor is sent to a hosted Attackfee service. Page views stay free. Checks run where you installed them.
 
-The packages are not on a public package registry yet. From a clone of the project, run `npm install` and `npm run build`, then install each package by path.
+Install `@attackfee/widget`, `@attackfee/server`, `@attackfee/agent`, and `@attackfee/mcp` with `npm install @attackfee/widget` and the same form for the other three. From a clone of the project, run `npm install` and `npm run build`, then install a package by path.
 
 - `@attackfee/widget` is the page script. See the [widget docs](/docs/widget).
 - `@attackfee/server` is the Node issuer. See the [server docs](/docs/server).

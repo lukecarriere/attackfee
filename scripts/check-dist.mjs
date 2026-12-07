@@ -51,8 +51,9 @@ try {
     if (meta.private) { console.error(`check-dist: ${name} is still private`); bad++; }
     if (meta.name !== name) { console.error(`check-dist: ${rel} name is ${meta.name}`); bad++; }
     if (meta.license !== "MIT") { console.error(`check-dist: ${name} license is not MIT`); bad++; }
-    if (meta.publishConfig?.access !== "public" || meta.publishConfig?.provenance !== true) {
-      console.error(`check-dist: ${name} publishConfig must be public with provenance`);
+    // 0.1.0 went out without provenance. A true flag would not match those publishes.
+    if (meta.publishConfig?.access !== "public" || meta.publishConfig?.provenance === true) {
+      console.error(`check-dist: ${name} publishConfig must be public and must not request provenance`);
       bad++;
     }
     const packed = JSON.parse(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", tmp], { cwd: dir, encoding: "utf8" }));

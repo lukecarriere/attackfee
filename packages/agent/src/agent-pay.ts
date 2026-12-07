@@ -16,7 +16,7 @@
 // the spent pass again (must be refused).
 // Prints amounts in msat and USD (from the offer's display value) and the site ledger totals.
 // No real money: the payer is the demo's test-only endpoint.
-import { realpathSync } from "node:fs";
+import { realpathSync, writeSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { createAgent, testBackendPayer, type AgentOffer, AgentError } from "./index.ts";
 import { usdDisplay } from "../../settlement-ln/src/ledger.ts";
@@ -226,6 +226,29 @@ function arg(name: string, dflt: string): string {
   return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : dflt;
 }
 
+const USAGE = `Usage: attackfee-agent-pay [options]
+
+Pay writes against a local demo. No real money.
+
+  --writes N     How many writes (default 5, max 100)
+  --base URL     Site origin (default http://localhost:8787)
+  --path PATH    Protected path (default /contact)
+  --issuer URL   Issuer root (default: the base)
+  --pay-url URL  Test payer (default: the base)
+  --stats URL    Origin for /demo/stats (default: the base)
+  --form BODY    URL-encoded form fields
+  --field NAME   Field that gets unique text (default message)
+  --usd-rate N   USD per unit for the balance lines
+  --no-work      Skip the work path when no offer is available
+  --json         Print the report as JSON
+  -h, --help     Print this help and exit
+`;
+
+/** --help and -h leave before any request, so the demo is not contacted. */
+function wantsHelp(argv: string[]): boolean {
+  return argv.includes("--help") || argv.includes("-h");
+}
+
 export async function main() {
   const base = arg("base", process.env.ATTACKFEE_BASE ?? "http://localhost:8787");
   const writes = Math.max(1, Math.min(100, Number(arg("writes", "5")) || 5));
@@ -266,6 +289,10 @@ export async function main() {
 }
 
 if (invokedDirectly()) {
+  if (wantsHelp(process.argv)) {
+    writeSync(1, USAGE);
+    process.exit(0);
+  }
   main().catch((e) => {
     console.error("agent-pay:", (e as Error).message);
     process.exit(1);

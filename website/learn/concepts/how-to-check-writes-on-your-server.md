@@ -35,7 +35,7 @@ The page script is not enough. A write has to be checked on the route that accep
 
 ## Node
 
-Install `@attackfee/server` from a clone of the project. The packages are not on a public package registry yet. You need Node 22.18 or newer.
+Install `@attackfee/server` with `npm install @attackfee/server`. A clone of the project can install `packages/server-node` by path after `npm install` and `npm run build`. You need Node 22.18 or newer.
 
 ```ts
 import { attackfee } from "@attackfee/server";

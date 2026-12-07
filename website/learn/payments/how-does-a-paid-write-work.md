@@ -50,7 +50,7 @@ This is the cost of a write, paid by the client to complete the request. It is n
 
 A work pass still covers 20 actions for 15 minutes. Paying 20 times is what happens if you choose the paid pass for 20 writes. You can choose work instead.
 
-The `@attackfee/agent` package does the work path and retries once. A runnable payment example is in the project's examples directory. Install from a clone; the packages are not on a public package registry yet.
+The `@attackfee/agent` package does the work path and retries once. A runnable payment example is in the project's examples directory. Install the package with `npm install @attackfee/agent`. A clone can install it by path after `npm install` and `npm run build`.
 
 ## Where Attackfee fits
 

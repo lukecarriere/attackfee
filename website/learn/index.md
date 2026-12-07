@@ -76,4 +76,4 @@ What Attackfee does not do, how it treats privacy, what a funded attacker can st
 
 See the [privacy and limits hub](/learn/limits).
 
-The packages are not on a public package registry yet. Work from a clone of the project, or upload the WordPress plugin zip from the [download page](/download). Try a protected form on the [demo](/demo).
+Install `@attackfee/widget`, `@attackfee/server`, `@attackfee/agent`, and `@attackfee/mcp` with `npm install @attackfee/widget` and the same form for the other three. A clone of the project can install them by path, or you upload the WordPress plugin zip from the [download page](/download). Try a protected form on the [demo](/demo).

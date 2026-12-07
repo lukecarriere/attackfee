@@ -42,4 +42,4 @@ The Attackfee WordPress plugin covers comments and the login form by default. Pa
 - [Protecting classic WooCommerce checkout](/learn/wordpress/protecting-classic-woocommerce-checkout)
 - [What happens if the card is declined after a pass is spent](/learn/wordpress/what-happens-if-the-card-is-declined-after-a-pass-is-spent)
 
-The plugin is not listed on wordpress.org. The packages for other stacks are not on a public package registry yet.
+The plugin is not listed on wordpress.org. The other stacks install with `npm install @attackfee/widget`, `npm install @attackfee/server`, `npm install @attackfee/agent`, and `npm install @attackfee/mcp`.
