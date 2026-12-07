@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { PHP_SKIP, SHELL_SKIP, phpSkip, shellSkip } from "./needs-setup.ts";
 
-const RUNNERS = ["run-vectors.php", "run-settlement-vectors.php", "run-issuer.php", "run-cashu-relay.php"];
+const RUNNERS = ["run-vectors.php", "run-settlement-vectors.php", "run-issuer.php", "run-cashu-relay.php", "run-gate.php"];
 
 test("shell and PHP skips use one helper and say to run npm run setup", () => {
   assert.match(SHELL_SKIP, /Run npm run setup\./);
@@ -24,7 +24,7 @@ test("shell and PHP skips use one helper and say to run npm run setup", () => {
   }
   for (const name of RUNNERS) {
     const text = readFileSync("tests/php/" + name, "utf8");
-    assert.match(text, /attackfee_autoload_or_skip\(/, name);
+    assert.match(text, /attackfee_(?:autoload_or_skip|skip_without_autoload)\(/, name);
     assert.doesNotMatch(text, /require __DIR__ \. '\/\.\.\/\.\.\/packages\/server-php\/vendor\/autoload\.php'/, name);
   }
 });
