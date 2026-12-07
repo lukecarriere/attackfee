@@ -88,5 +88,7 @@ These pages define Attackfee, write surfaces, and passes. They also show how to 
 - [How to serve attackfee.js from your origin](/learn/concepts/how-to-serve-attackfee-js-from-your-origin)
 - [What happens if you load attackfee.js from another host](/learn/concepts/what-happens-if-you-load-attackfee-js-from-another-host)
 - [Why a signed-in write is still a write](/learn/concepts/why-a-signed-in-write-is-still-a-write)
+- [What happens on a multi-step form](/learn/concepts/what-happens-on-a-multi-step-form)
+- [Why staging and production need their own site ids](/learn/concepts/why-staging-and-production-need-their-own-site-ids)
 
 The [docs](/docs) are the install path. The [demo](/demo) is a contact form protected as a write.
