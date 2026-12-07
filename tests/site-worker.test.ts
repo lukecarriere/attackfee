@@ -11,6 +11,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { shellSkip } from "./needs-setup.ts";
 import { solveWork } from "../packages/work-adapter/src/index.ts";
 // @ts-ignore plain JS build script
 import { DOC_PAGES, pagePath, pluginRelease } from "../website/build.mjs";
@@ -319,7 +320,7 @@ test("injected store failure rejects writes; pages stay 200", async () => {
   assert.equal(redeem.status, 503, redeem.body);
 });
 
-test("demo form submits without thinking; no CSP violations; no third-party requests", { timeout: 120_000 }, async () => {
+test("demo form submits without thinking; no CSP violations; no third-party requests", { timeout: 120_000, skip: shellSkip() }, async () => {
   mkdirSync(SHOTS, { recursive: true });
   const browser = await chromium.launch();
   const ctx = await browser.newContext();

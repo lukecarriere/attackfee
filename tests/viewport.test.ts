@@ -8,6 +8,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join, extname } from "node:path";
 import { chromium } from "playwright";
+import { shellSkip } from "./needs-setup.ts";
 // @ts-ignore plain JS build script
 import { build, PAGES, DOC_PAGES, LEGAL_PAGES, pagePath } from "../website/build.mjs";
 import { learnSourceFiles } from "../website/learn.mjs";
@@ -42,7 +43,7 @@ before(async () => {
 });
 after(() => server?.close());
 
-test("phone width: scrollWidth <= innerWidth at 360 and 390 for every built public page", async () => {
+test("phone width: scrollWidth <= innerWidth at 360 and 390 for every built public page", { skip: shellSkip() }, async () => {
   for (const p of ["/", "/demo", "/docs", "/docs/quick-start", "/docs/widget", "/docs/server", "/docs/agent", "/docs/mcp", "/docs/ask", "/docs/wordpress", "/docs/self-hosting", "/download", "/privacy", "/terms", "/support"]) {
     assert.ok(PATHS.includes(p), p + " is covered");
   }

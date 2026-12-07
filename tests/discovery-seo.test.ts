@@ -6,8 +6,9 @@ import { createHash } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { mkdtempSync, readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { chromium, type Browser } from "playwright";
+import { shellSkip } from "./needs-setup.ts";
 import { wwwRedirect, workerHandles, movedPage } from "../packages/edge-cf/src/host-redirect.ts";
 import { build, cliSiteRaw, discoveryFiles, pagePath, HOME, PAGES, DOC_PAGES, LEGAL_PAGES, LLMS_BODY, LLMS_SUMMARY, LLMS_SITE, OG_ALT, DEMO_DESCRIPTION, homeStrings } from "../website/build.mjs";
 
@@ -94,27 +95,6 @@ test("sitemap lists the public pages and no API routes; llms.txt uses only sente
   assert.ok(llms.includes(`](${SITE}/): ${HOME.description}`));
 });
 
-/** chromium.launch() uses the headless shell. executablePath() names the full browser, which --only-shell does not download. */
-function chromiumShellInstalled(): boolean {
-  try {
-    const full = chromium.executablePath();
-    const rev = /chromium-(\d+)/.exec(full)?.[1];
-    if (!rev) return existsSync(full);
-    const root = dirname(dirname(dirname(full)));
-    const dir = join(root, "chromium_headless_shell-" + rev);
-    const shells = [
-      join(dir, "chrome-headless-shell-linux64", "chrome-headless-shell"),
-      join(dir, "chrome-headless-shell-linux-arm64", "chrome-headless-shell"),
-      join(dir, "chrome-headless-shell-mac-x64", "chrome-headless-shell"),
-      join(dir, "chrome-headless-shell-mac-arm64", "chrome-headless-shell"),
-      join(dir, "chrome-headless-shell-win64", "chrome-headless-shell.exe"),
-    ];
-    return shells.some((path) => existsSync(path));
-  } catch {
-    return false;
-  }
-}
-
 test("npm run setup installs the Chromium headless shell this JSON-LD check launches", () => {
   const pkg = JSON.parse(readFileSync(ROOT + "package.json", "utf8")) as { scripts?: { setup?: string } };
   assert.equal(pkg.scripts?.setup, "node scripts/setup-test.mjs");
@@ -161,8 +141,9 @@ test("homepage JSON-LD is SoftwareApplication and the site CSP allows that scrip
   });
   // Skip before listen. A missing shell used to throw from launch while this server was still
   // open, and the suite hung on that socket.
-  if (!chromiumShellInstalled()) {
-    t.skip("Playwright chromium headless shell is not installed. Run npm run setup (npx playwright install chromium --only-shell).");
+  const noShell = shellSkip();
+  if (noShell) {
+    t.skip(noShell);
     return;
   }
   let browser: Browser | undefined;

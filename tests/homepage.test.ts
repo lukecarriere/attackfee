@@ -13,6 +13,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { chromium } from "playwright";
+import { shellSkip } from "./needs-setup.ts";
 // @ts-ignore plain JS build script
 import { build, cliSiteRaw, PAGES, HOME, HOME_ASSETS, ICON_FILES, SITE_FILES, DOC_PAGES, DOC_META, pluginRelease, LEGAL_PAGES, MOVED_PAGES, SITE_NAV, homeStrings, FOOTER_LINE } from "../website/build.mjs";
 import { learnSourceFiles } from "../website/learn.mjs";
@@ -248,7 +249,7 @@ before(async () => {
 });
 after(() => server?.close());
 
-test("in a browser under CSP default-src 'self': only same-origin requests, no CSP violations, no sideways scroll", async () => {
+test("in a browser under CSP default-src 'self': only same-origin requests, no CSP violations, no sideways scroll", { skip: shellSkip() }, async () => {
   const browser = await chromium.launch();
   try {
     for (const width of [1280, 390, 320]) {

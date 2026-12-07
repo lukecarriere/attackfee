@@ -3,6 +3,7 @@
 // [hidden] { display: none } rule, so both pills painted on load. Visitors of /demo
 // depend on them staying hidden until demo.js clears the attribute.
 import { test, before, after } from "node:test";
+import { shellSkip } from "./needs-setup.ts";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -17,16 +18,18 @@ const FILES: Record<string, { file: string; type: string }> = {
   "/demo.js": { file: "demo.js", type: "text/javascript" },
 };
 
-let server: Server;
+let server: Server | undefined;
 let base = "";
 let browser: Browser;
+const noShell = shellSkip();
 
 function send(res: import("node:http").ServerResponse, status: number, body: string, headers: Record<string, string>) {
   res.writeHead(status, headers).end(body);
 }
 
 before(async () => {
-  server = createServer((req, res) => {
+  if (noShell) return;
+  const listening = createServer((req, res) => {
     const path = (req.url ?? "/").split("?")[0];
     if (req.method === "GET" && path === "/demo/stats") {
       send(res, 200, JSON.stringify({ accepted: 0, rejected: 0 }), { "content-type": "application/json", "cache-control": "no-store" });
@@ -53,14 +56,16 @@ before(async () => {
     }
     res.writeHead(200, { "content-type": hit.type }).end(readFileSync(new URL(hit.file, SITE)));
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  server = listening;
+  await new Promise<void>((resolve) => listening.listen(0, "127.0.0.1", resolve));
+  base = `http://127.0.0.1:${(listening.address() as AddressInfo).port}`;
   browser = await chromium.launch();
 });
 
 after(async () => {
   await browser?.close();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  const listening = server;
+  if (listening) await new Promise<void>((resolve) => listening.close(() => resolve()));
 });
 
 /** Layout box of a result pill. display:none (the hidden attribute, when it wins) has no box. */
@@ -78,7 +83,7 @@ function pillBox(page: Page, id: string) {
   });
 }
 
-test("demo result pills stay hidden on load and show only after their action", async () => {
+test("demo result pills stay hidden on load and show only after their action", { skip: noShell }, async () => {
   const page = await browser.newPage();
   const loaded = await page.goto(base + "/demo", { waitUntil: "networkidle" });
   assert.equal(loaded?.status(), 200);

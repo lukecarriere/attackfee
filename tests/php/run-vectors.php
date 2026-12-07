@@ -2,7 +2,8 @@
 // §19.1: the shared work (engine fixtures) and pass vectors must pass on PHP. Run: php tests/php/run-vectors.php
 // Needs `composer install` in packages/server-php (the work engine's PHP library).
 declare(strict_types=1);
-require __DIR__ . '/../../packages/server-php/vendor/autoload.php';
+require __DIR__ . '/../needs-setup.php';
+attackfee_autoload_or_skip();
 
 use Attackfee\Protocol;
 use Attackfee\AttackfeeError;

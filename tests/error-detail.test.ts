@@ -1,6 +1,7 @@
 // A caller-supplied field name must not come back in a challenge shape error.
 // tests/fixtures/history keeps a PHP interpolation and a Node concatenation that did.
 import { test } from "node:test";
+import { phpSkip } from "./needs-setup.ts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -26,7 +27,7 @@ test("assertChallengeShape does not echo the unknown field name", () => {
   );
 });
 
-test("current Node and PHP sources do not interpolate the field name", () => {
+test("current Node and PHP sources do not interpolate the field name", { skip: phpSkip() }, () => {
   assert.equal(echoesField(readFileSync("packages/protocol/src/challenge.ts", "utf8")), false);
   assert.equal(echoesField(readFileSync("packages/server-php/src/Attackfee.php", "utf8")), false);
   const php = execFileSync("php", ["-r", `

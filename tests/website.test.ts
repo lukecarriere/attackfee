@@ -9,6 +9,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
+import { shellSkip } from "./needs-setup.ts";
 // @ts-ignore plain JS build script
 import { build, PAGES, LEGAL_PAGES, MOVED_PAGES, SITE_NAV } from "../website/build.mjs";
 // @ts-ignore plain JS helper
@@ -96,7 +97,7 @@ before(async () => {
 });
 after(() => server?.close());
 
-test("in a browser each page makes only same-origin requests (the page, its stylesheets and Plex), sets no cookies and has no scripts", async () => {
+test("in a browser each page makes only same-origin requests (the page, its stylesheets and Plex), sets no cookies and has no scripts", { skip: shellSkip() }, async () => {
   const browser = await chromium.launch();
   try {
     const ctx = await browser.newContext();

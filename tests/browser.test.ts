@@ -1,9 +1,10 @@
 // Widget tests in real Chromium (Playwright): §19.2, §19.7, §19.8, §19.11 and the nine design states.
-import { test, before, after } from "node:test";
+import { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium, type Browser, type Page } from "playwright";
 import { startDemo, type Running } from "./helpers.ts";
+import { shellSkip, shellTest as test } from "./needs-setup.ts";
 
 const V = JSON.parse(readFileSync(new URL("../docs/vectors.json", import.meta.url), "utf8"));
 let browser: Browser;
@@ -13,6 +14,7 @@ let slow: Running; // heavy work: solves take well over 500ms and well under the
 let hard: Running; // hardened mode (Argon2id worker)
 
 before(async () => {
+  if (shellSkip()) return;
   browser = await chromium.launch();
   fast = await startDemo();
   // State 1 must observe a solve that finishes under the widget's 500ms Checking… threshold.
