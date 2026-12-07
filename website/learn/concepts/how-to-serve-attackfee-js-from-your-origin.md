@@ -22,7 +22,7 @@ faq:
   - q: "Can the Node issuer serve them for me?"
     a: "Yes. Attackfee.router() serves those files and the /v1 API."
   - q: "Can I copy the files out of the package?"
-    a: "Yes. The widget package exports URLs for the script and the workers, plus the licenses text. The packages are not on a public package registry yet, so install from a clone."
+    a: "Yes. The widget package exports URLs for the script and the workers, plus the licenses text. Install it with npm install @attackfee/widget. A clone can install the package by path after npm install and npm run build."
   - q: "Should I load the script from a host I do not control?"
     a: "No. Serve it from your own origin so the check stays first-party."
 ---
@@ -38,7 +38,7 @@ The page script should come from your own origin. Serve `attackfee.js` yourself,
 - `/attackfee/v1/attackfee.worker-argon2id.js`
 - `/attackfee/v1/LICENSES.txt`
 
-You can also copy the files out of `@attackfee/widget`. The package exports `attackfeeJs`, `attackfeeWorker`, `attackfeeWorkerArgon2id`, and `licenses`. Those values are the URLs of the files and the third-party notices. The packages are not on a public package registry yet, so install them from a clone after `npm install` and `npm run build`.
+You can also copy the files out of `@attackfee/widget`. The package exports `attackfeeJs`, `attackfeeWorker`, `attackfeeWorkerArgon2id`, and `licenses`. Those values are the URLs of the files and the third-party notices. Install it with `npm install @attackfee/widget`. A clone can install the package by path after `npm install` and `npm run build`.
 
 ```html
 <script src="/attackfee/v1/attackfee.js" async></script>

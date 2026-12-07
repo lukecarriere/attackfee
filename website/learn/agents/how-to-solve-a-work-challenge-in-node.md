@@ -30,7 +30,7 @@ faq:
 
 `solveWork`, exported from `@attackfee/agent`, runs a challenge payload in Node. Use it when you are writing an automated client and you want to do the work yourself, instead of relying on `createAgent` to do that step. Browsers should not call it. They use `@attackfee/widget`.
 
-The package is not on a public package registry yet. From a clone, run `npm install` and `npm run build`, then install `@attackfee/agent` by path. Pass the challenge payload you received from `GET /v1/challenge`. You can also pass an optional timeout in milliseconds. If the function cannot produce a solution, it returns null. Request a new challenge if you still need a pass.
+Install `@attackfee/agent` with `npm install @attackfee/agent`. From a clone, run `npm install` and `npm run build`, then install the package by path. Pass the challenge payload you received from `GET /v1/challenge`. You can also pass an optional timeout in milliseconds. If the function cannot produce a solution, it returns null. Request a new challenge if you still need a pass.
 
 Then `POST /v1/redeem` with `challenge_id`, `challenge`, and `solution`. That returns a work pass. A work pass covers 20 actions for 15 minutes, unless the site changed that. `createAgent` already does this work and retries once, so you only need `solveWork` when you are driving the steps yourself. People never pay money.
 

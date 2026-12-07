@@ -2,7 +2,7 @@
 
 Attackfee checks the routes on your site that change something and leaves everything else free to read. You add a small script to the page, mark the forms you want covered, and check each write on your own server. A person's browser earns a pass in the background. A script has to keep earning them.
 
-The packages are not on npm yet. Every page here assumes you are working from a copy of the repo.
+Install `@attackfee/widget`, `@attackfee/server`, `@attackfee/agent`, and `@attackfee/mcp` with `npm install @attackfee/widget` and the same form for the other three. A clone of the repo is the other way, and it is how you run the local demo.
 
 Start here:
 

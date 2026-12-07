@@ -49,7 +49,7 @@ The Attackfee plugin covers comments by default. Upload the zip from the [downlo
 - On the server, check the pass before you store the comment. In Node, use the server middleware on the comment route as a write. In PHP, verify the pass or, on a WordPress theme form, call `attackfee_wp_verify_request('write')` before handling the post.
 - Leave the thread itself, and every GET, as a free read.
 
-The [quick start](/docs/quick-start) shows the form markup and the Node install from a clone. The packages are not on a public package registry yet.
+The [quick start](/docs/quick-start) shows the form markup and the Node install: `npm install @attackfee/server`. A clone can install that package by path instead.
 
 The hosted demo is a contact form, not a comment thread. A comment thread is included in the local demo, started with `npm run demo`.
 

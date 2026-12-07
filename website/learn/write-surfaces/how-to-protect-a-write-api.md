@@ -50,7 +50,7 @@ An automated client should:
 - If the answer is 402, pay an offer the site lists as live, or fetch the work link and complete the work.
 - Retry the write with `Authorization: Attackfee <pass>`.
 
-The `@attackfee/agent` package does the work and retries once. It is not on a public package registry yet; install it from a clone. A runnable payment example lives in the project's examples directory. The package does not, by itself, pay an offer unless you use that example path.
+The `@attackfee/agent` package does the work and retries once. Install it with `npm install @attackfee/agent`. A clone can install the package by path after `npm install` and `npm run build`. A runnable payment example lives in the project's examples directory. The package does not, by itself, pay an offer unless you use that example path.
 
 A self-hosted Node issuer uses a stub backend by default. Real payments are on for the attackfee.dev worker. Current prices there are at `/v1/price`. This is not a payout to you.
 

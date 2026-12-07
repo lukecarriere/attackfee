@@ -31,7 +31,7 @@ faq:
 
 Attackfee is for site owners who already have public write surfaces, and for people who build agents that need to write to those sites.
 
-If you run comments, contact or waitlist forms, signups, logins, a posted search, or a write API, you can mark those routes and check the pass on your own server. WordPress owners can use the official plugin zip. Node and PHP installs run from a clone; the packages are not on a public package registry yet.
+If you run comments, contact or waitlist forms, signups, logins, a posted search, or a write API, you can mark those routes and check the pass on your own server. WordPress owners can use the official plugin zip. Node installs use `npm install @attackfee/server`. The PHP library ships inside the plugin. A clone can install a package by path instead.
 
 If you are building an agent, you can read the site for free, then follow `/.well-known/attackfee.json` when you write. Your own automation is not a special case. There is no allow list that skips the cost because you wrote the script. A local script you point at your own form does the work, or pays when that path is on, like any other client.
 

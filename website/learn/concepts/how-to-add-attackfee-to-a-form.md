@@ -31,7 +31,7 @@ faq:
 
 # How to add Attackfee to a form
 
-Serve `attackfee.js` from your own origin and mark the form with `data-attackfee`. The script earns a pass in the background while someone reads or types, then attaches it to the post. You still have to check that pass on the server. The packages are not on a public package registry yet, so install from a clone, or use the WordPress plugin zip.
+Serve `attackfee.js` from your own origin and mark the form with `data-attackfee`. The script earns a pass in the background while someone reads or types, then attaches it to the post. You still have to check that pass on the server. Install the page script with `npm install @attackfee/widget` and the Node issuer with `npm install @attackfee/server`. A clone can install either package by path, or you can use the WordPress plugin zip.
 
 ## The markup
 

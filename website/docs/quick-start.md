@@ -2,7 +2,7 @@
 
 Attackfee checks writes, not page views. Leave public pages open so people and answer engines can read you. Turn Attackfee on for comments, forms, logins, and APIs.
 
-The packages are not on npm yet. In a clone of this repo they are version 0.1.0.
+`@attackfee/widget`, `@attackfee/server`, `@attackfee/agent`, and `@attackfee/mcp` are version 0.1.0 on npm. Install each with `npm install @attackfee/widget` and the same form for the other three. A clone can install a package by path after `npm install` and `npm run build`.
 
 - Widget: `@attackfee/widget`
 - Server for Node: `@attackfee/server`
@@ -30,8 +30,9 @@ While someone reads or types, the browser does a little background work. Your se
 On Node, install the server and reject a write that has no pass. The [server page](/docs/server) is the full setup, including PHP.
 
 ```sh
-# From a clone of this repo: npm install && npm run build
-npm install /path/to/attackfee/packages/server-node express
+npm install @attackfee/server express
+# Or, from a clone, after npm install and npm run build:
+# npm install /path/to/attackfee/packages/server-node express
 ```
 
 A request with no pass gets `403` and `attackfee_required`. Reads stay free.

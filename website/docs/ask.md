@@ -8,7 +8,7 @@ Calls go to the site's origin, the site you are calling. On WordPress the same r
 |---|---|
 | Does this site use Attackfee? How do I get through it? | `GET /.well-known/attackfee.json` |
 | Where's the agent manifest? | `GET /.well-known/agents.json` |
-| Add Attackfee to my agent's tools. | MCP server, from a clone: `node packages/mcp/src/server.ts`, which adds `price_write_action`, `gate_form_write` and `verify_write_pass`. The package is not on npm yet. |
+| Add Attackfee to my agent's tools. | `npm install @attackfee/mcp`, then `npx attackfee-mcp`, which adds `price_write_action`, `gate_form_write` and `verify_write_pass`. From a clone, `node packages/mcp/src/server.ts` is the same program. |
 | Is Attackfee up on this site? | `GET /v1/health` |
 | What does one comment or form post cost here right now? | MCP `price_write_action` `{site}`, or `GET /v1/price?action=write`. The current USD price is at that endpoint. An automated client can pay over HTTP 402 or do the background work. |
 | And a search, a signup, an admin action? | `price_write_action` with `action` set to `search`, `account` or `admin`, or `GET /v1/price?action=…`. Each class asks for more work: search 1x, write 4x, account 8x, admin 16x. |

@@ -28,7 +28,7 @@ faq:
 
 # How to run the test suite from a clean checkout
 
-From a clone of the project, install dependencies, run setup, then run the test suite. You need Node 22.18 or newer. For the PHP checks, you need PHP 8.1 or newer with the sodium, xml, and mbstring extensions. The packages are not on a public package registry yet.
+From a clone of the project, install dependencies, run setup, then run the test suite. You need Node 22.18 or newer. For the PHP checks, you need PHP 8.1 or newer with the sodium, xml, and mbstring extensions. The npm packages install with `npm install @attackfee/widget`, and the same form for `@attackfee/server`, `@attackfee/agent`, and `@attackfee/mcp`.
 
 ```sh
 npm ci

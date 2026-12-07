@@ -1,10 +1,11 @@
 # Agent SDK
 
-`@attackfee/agent` is the client for automated callers. Version 0.1.0 in this repo; the package is not on npm yet. An automated client can pay per action over HTTP 402 or do the background work. The owner chooses each route's class, which sets its relative cost. The demo at [/demo](/demo) checks writes only.
+`@attackfee/agent` is the client for automated callers. Version 0.1.0. Install it with `npm install @attackfee/agent`. An automated client can pay per action over HTTP 402 or do the background work. The owner chooses each route's class, which sets its relative cost. The demo at [/demo](/demo) checks writes only.
 
 ```sh
-# From a clone of this repo: npm install && npm run build
-npm install /path/to/attackfee/packages/agent
+npm install @attackfee/agent
+# Or, from a clone, after npm install and npm run build:
+# npm install /path/to/attackfee/packages/agent
 ```
 
 Every request sends `Attackfee-Client: agent`. When a write needs a pass, the client does the work and retries once.

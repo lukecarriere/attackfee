@@ -1,6 +1,6 @@
 # Server
 
-Two servers speak the same `/v1` API. Node is the `@attackfee/server` package. It is not on npm yet. From a clone of this repo, run `npm install` and `npm run build`, then install `packages/server-node` by path. PHP is the `Attackfee\Protocol` library shipped inside the WordPress plugin (GPL-2.0-or-later), under `lib/server-php`. That library is not a separate package on a public PHP registry.
+Two servers speak the same `/v1` API. Node is the `@attackfee/server` package. Install it with `npm install @attackfee/server`. From a clone of this repo, run `npm install` and `npm run build`, then install `packages/server-node` by path. PHP is the `Attackfee\Protocol` library shipped inside the WordPress plugin (GPL-2.0-or-later), under `lib/server-php`. That library is not a separate package on a public PHP registry.
 
 Reads stay free. A write with no pass gets `403` and `attackfee_required`. The pass cookie is `attackfee_pass`. The header is `Authorization: Attackfee`.
 
@@ -11,8 +11,9 @@ The owner chooses each route's class, which sets its relative cost. On attackfee
 ## Node
 
 ```sh
-# From a clone of this repo: npm install && npm run build
-npm install /path/to/attackfee/packages/server-node express
+npm install @attackfee/server express
+# Or, from a clone, after npm install and npm run build:
+# npm install /path/to/attackfee/packages/server-node express
 ```
 
 `secret` in the config is at least 16 characters. Put it in the environment. Do not commit it.

@@ -50,7 +50,7 @@ const FAQ: [string, string][] = [
   ["Does robots.txt stop AI agents from posting to my forms?", "robots.txt is a request about what to crawl, and crawlers can ignore it. It does not check a form post. Attackfee checks each write on your server and leaves reading, and your robots.txt, alone."],
   ["Will it stop bots guessing passwords on my login page?", "It makes every attempt cost something. Logins sit in the account class, which asks for 8 times the work of a search, and a script has to earn a new pass every 20 actions, so 10,000 attempts means earning 500 passes. It does not stop a funded attacker with rented GPUs, and it does not identify anyone."],
   ["Does Attackfee detect bots or AI?", "No. There is no bot score and no verdict on who is a person. Every protected write needs a pass, whoever sends it."],
-  ["Where does it run?", "Node with Express middleware, PHP through a library shipped in the WordPress plugin, a WordPress plugin, and an edge worker that runs attackfee.dev. The packages are not on npm yet."],
+  ["Where does it run?", "Node with Express middleware, PHP through a library shipped in the WordPress plugin, a WordPress plugin, and an edge worker that runs attackfee.dev. Install the Node packages with npm install @attackfee/widget, npm install @attackfee/server, npm install @attackfee/agent, and npm install @attackfee/mcp."],
 ];
 
 const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");

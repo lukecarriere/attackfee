@@ -48,7 +48,7 @@ Attackfee changes the price of the write half and leaves the read half alone.
 
 It does not tell you whether a caller is a person. There is no score and no verdict about identity. It does not stop a funded attacker who is willing to keep paying the cost, in work or in money. It does not replace your host's defenses against network floods.
 
-The packages are not on a public package registry yet. You install them from a clone of the project, or you upload the WordPress plugin zip from the [download page](/download).
+Install `@attackfee/widget`, `@attackfee/server`, `@attackfee/agent`, and `@attackfee/mcp` with `npm install @attackfee/widget` and the same form for the other three. A clone of the project can install them by path, or you upload the WordPress plugin zip from the [download page](/download).
 
 ## Where Attackfee fits
 
