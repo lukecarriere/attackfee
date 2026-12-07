@@ -1,7 +1,7 @@
 // CI guard (spec §21): no secrets, secret names or payment connection strings in the widget build,
 // and the same rule on the four public package tarballs (no .ts sources except .d.ts, no tests).
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT } from "./copy-lib.mjs";
@@ -42,6 +42,17 @@ const PUBLIC = [
   ["@attackfee/agent", "packages/agent"],
   ["@attackfee/mcp", "packages/mcp"],
 ];
+// 0.1.0 went out without provenance. A missing key would not match those publishes.
+for (const ent of readdirSync(ROOT + "packages", { withFileTypes: true })) {
+  if (!ent.isDirectory()) continue;
+  const rel = "packages/" + ent.name + "/package.json";
+  if (!existsSync(ROOT + rel)) continue;
+  const meta = JSON.parse(readFileSync(ROOT + rel, "utf8"));
+  if (meta.publishConfig?.provenance !== false) {
+    console.error(`check-dist: ${rel} publishConfig.provenance must be false`);
+    bad++;
+  }
+}
 const WIDGET_JS = new Set(["attackfee.js", "attackfee.worker.js", "attackfee.worker-argon2id.js"]);
 const tmp = mkdtempSync(join(tmpdir(), "attackfee-pack-"));
 try {
@@ -51,9 +62,8 @@ try {
     if (meta.private) { console.error(`check-dist: ${name} is still private`); bad++; }
     if (meta.name !== name) { console.error(`check-dist: ${rel} name is ${meta.name}`); bad++; }
     if (meta.license !== "MIT") { console.error(`check-dist: ${name} license is not MIT`); bad++; }
-    // 0.1.0 went out without provenance. A true flag would not match those publishes.
-    if (meta.publishConfig?.access !== "public" || meta.publishConfig?.provenance === true) {
-      console.error(`check-dist: ${name} publishConfig must be public and must not request provenance`);
+    if (meta.publishConfig?.access !== "public") {
+      console.error(`check-dist: ${name} publishConfig.access must be public`);
       bad++;
     }
     const packed = JSON.parse(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", tmp], { cwd: dir, encoding: "utf8" }));
