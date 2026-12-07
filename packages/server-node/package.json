@@ -17,7 +17,7 @@
   },
   "types": "./dist/types/server-node/src/index.d.ts",
   "files": ["dist", "README.md", "LICENSE"],
-  "publishConfig": { "access": "public", "provenance": true },
+  "publishConfig": { "access": "public", "provenance": false },
   "dependencies": {
     "@noble/curves": "2.4.0",
     "altcha-lib": "2.5.0",

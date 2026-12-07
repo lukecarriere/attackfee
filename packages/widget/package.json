@@ -20,7 +20,7 @@
   },
   "types": "./dist/types/files.d.ts",
   "files": ["dist", "README.md", "LICENSE"],
-  "publishConfig": { "access": "public", "provenance": true },
+  "publishConfig": { "access": "public", "provenance": false },
   "devDependencies": {
     "altcha": "3.2.3"
   }

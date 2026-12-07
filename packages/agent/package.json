@@ -18,7 +18,7 @@
   "types": "./dist/types/agent/src/index.d.ts",
   "bin": { "attackfee-agent-pay": "./dist/agent-pay.js" },
   "files": ["dist", "README.md", "LICENSE"],
-  "publishConfig": { "access": "public", "provenance": true },
+  "publishConfig": { "access": "public", "provenance": false },
   "dependencies": {
     "@noble/curves": "2.4.0",
     "altcha-lib": "2.5.0",
