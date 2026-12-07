@@ -90,5 +90,7 @@ These pages define Attackfee, write surfaces, and passes. They also show how to 
 - [Why a signed-in write is still a write](/learn/concepts/why-a-signed-in-write-is-still-a-write)
 - [What happens on a multi-step form](/learn/concepts/what-happens-on-a-multi-step-form)
 - [Why staging and production need their own site ids](/learn/concepts/why-staging-and-production-need-their-own-site-ids)
+- [How to run the test suite from a clean checkout](/learn/concepts/how-to-run-the-test-suite-from-a-clean-checkout)
+- [Why a one-click action is still a write](/learn/concepts/why-a-one-click-action-is-still-a-write)
 
 The [docs](/docs) are the install path. The [demo](/demo) is a contact form protected as a write.
