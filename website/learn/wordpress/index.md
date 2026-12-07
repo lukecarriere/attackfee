@@ -40,5 +40,6 @@ The Attackfee WordPress plugin covers comments and the login form by default. Pa
 - [WordPress test mode is work only](/learn/wordpress/wordpress-test-mode-is-work-only)
 - [How to turn on WordPress registration and lost-password coverage](/learn/wordpress/how-to-turn-on-wordpress-registration-and-lost-password)
 - [Protecting classic WooCommerce checkout](/learn/wordpress/protecting-classic-woocommerce-checkout)
+- [What happens if the card is declined after a pass is spent](/learn/wordpress/what-happens-if-the-card-is-declined-after-a-pass-is-spent)
 
 The plugin is not listed on wordpress.org. The packages for other stacks are not on a public package registry yet.
