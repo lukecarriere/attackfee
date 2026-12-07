@@ -47,5 +47,6 @@ These pages explain HTTP 402 and the paid path for automated clients. People nev
 - [What happens if a payment step is interrupted](/learn/payments/what-happens-if-a-payment-step-is-interrupted)
 - [What to do if a payment offer expires before you pay](/learn/payments/what-to-do-if-a-payment-offer-expires-before-you-pay)
 - [Why you should not hardcode a price](/learn/payments/why-you-should-not-hardcode-a-price)
+- [Why work stays available when payments are on](/learn/payments/why-work-stays-available-when-payments-are-on)
 
 A client should also read [What is /.well-known/attackfee.json?](/learn/agents/well-known-attackfee-json) and use only methods that file lists as live.
