@@ -7,6 +7,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join, extname } from "node:path";
 import { chromium } from "playwright";
+import { shellSkip } from "./needs-setup.ts";
 // @ts-ignore plain JS build script
 import { build } from "../website/build.mjs";
 
@@ -37,7 +38,7 @@ before(async () => {
 });
 after(() => server?.close());
 
-test("overflowing code blocks are keyboard-focusable", async () => {
+test("overflowing code blocks are keyboard-focusable", { skip: shellSkip() }, async () => {
   const browser = await chromium.launch();
   const problems: string[] = [];
   let overflowing = 0;

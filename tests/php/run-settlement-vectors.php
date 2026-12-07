@@ -3,7 +3,8 @@
 // preimage check, settle pass token and expiry). Offer credentials are verified only at the issuer
 // (settlement engine), so paid_invalid and replay run on Node only. Run: php tests/php/run-settlement-vectors.php
 declare(strict_types=1);
-require __DIR__ . '/../../packages/server-php/vendor/autoload.php';
+require __DIR__ . '/../needs-setup.php';
+attackfee_autoload_or_skip();
 
 use Attackfee\Protocol;
 use Attackfee\Settlement;

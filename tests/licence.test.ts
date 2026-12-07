@@ -3,7 +3,8 @@
 // Bundled third-party code must be GPL-compatible (MIT).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { phpSkip } from "./needs-setup.ts";
 import { createHash } from "node:crypto";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -50,7 +51,7 @@ test("every Node package.json is MIT", () => {
   }
 });
 
-test("bundled third-party code is MIT (GPL-compatible)", { skip: existsSync(ROOT + "packages/server-php/vendor/composer/installed.json") ? false : "composer install not run" }, () => {
+test("bundled third-party code is MIT (GPL-compatible)", { skip: phpSkip() }, () => {
   const installed = JSON.parse(readFileSync(ROOT + "packages/server-php/vendor/composer/installed.json", "utf8"));
   const pkgs = installed.packages ?? installed;
   assert.ok(pkgs.length > 0);

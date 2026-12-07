@@ -9,6 +9,8 @@
 //     a covering subset: the blinded outputs are saved beside the file before the mint call, and
 //     any swap response that does not carry the signatures is restored from that file. The pending
 //     file is removed after those outputs are saved, or when every input is confirmed unspent.
+//     The sent proofs stay under unconfirmed with the offer id and credential. A later run with no
+//     swap file still waiting redeems those outputs instead of starting another payment.
 //     Change is written back to the same file. Then POST /v1/redeem for a
 //     one-use pass and re-send the write with `Authorization: Attackfee <pass>`.
 //   --mode invoice: prints the invoice offer's amount and invoice, waits for Enter once it is paid
@@ -21,9 +23,9 @@
 import { createInterface } from "node:readline";
 import { unlink } from "node:fs/promises";
 import { cashuPayer, restoreSavedSwap } from "../../packages/agent/src/cashu-payer.ts";
-import { decodeToken } from "../../packages/settlement-ln/src/cashu.ts";
+import { decodeToken, encodeTokenV4 } from "../../packages/settlement-ln/src/cashu.ts";
 import { decodeBolt11 } from "../../packages/settlement-ln/src/bolt11.ts";
-import { toHex } from "../../packages/protocol/src/bytes.ts";
+import { fromHex, toHex } from "../../packages/protocol/src/bytes.ts";
 import { Fail, mintProxy, proxiedFetch, readSecretJson, readWallet, report, total, writeSecretFile, writeWallet } from "./proof-file.mjs";
 
 const DEFAULT_MAX_MSAT = 10_000;
@@ -147,19 +149,67 @@ async function recoverPending(file, wallet, proxy) {
   await unlink(pendingPath).catch(() => {});
 }
 
+/** Rebuild a cashuB string from proofs stored under unconfirmed. */
+function tokenFromStored(mint, proofs) {
+  return encodeTokenV4({
+    mint,
+    unit: "sat",
+    proofs: proofs.map((p) => ({ amount: p.amount, secret: p.secret, id: fromHex(p.id), C: fromHex(p.C) })),
+  });
+}
+
+/** A parked row that still has what redeem needs. */
+function redeemableRow(wallet) {
+  const rows = Array.isArray(wallet.unconfirmed) ? wallet.unconfirmed : [];
+  return rows.find((row) => row && typeof row.offer_id === "string" && row.offer_id !== "" && typeof row.credential === "string" && row.credential !== "" && Array.isArray(row.proofs) && row.proofs.length > 0) ?? null;
+}
+
+/** Trade one saved payment for a pass, drop that row, and re-send the write. */
+async function redeemSent(o, file, wallet, sent, token, credential) {
+  const r = await post(o, "/v1/redeem", JSON.stringify({ offer_id: sent.offer_id, kind: "cashu", token, credential }));
+  if (r.status !== 200 || typeof r.body?.pass !== "string") {
+    throw new Fail("redeem refused (" + r.status + (typeof r.body?.error === "string" ? " " + r.body.error : "") + "); the sent proofs stay under \"unconfirmed\" in the wallet file");
+  }
+  wallet.unconfirmed = (wallet.unconfirmed ?? []).filter((x) => x !== sent);
+  await writeWallet(file, wallet);
+  say("redeemed: one-use pass, " + (r.body.cls ?? "write") + ", valid until " + new Date(r.body.exp * 1000).toISOString());
+  return writeWithPass(o, r.body.pass);
+}
+
+/**
+ * Finish a payment whose pending file is already gone. The outputs are under unconfirmed.
+ * Returns null when there is nothing to finish, so the caller starts a payment.
+ */
+async function redeemParked(o, file, wallet) {
+  const sent = redeemableRow(wallet);
+  if (!sent) return null;
+  let token;
+  try { token = tokenFromStored(wallet.mint, sent.proofs); } catch {
+    throw new Fail("parked outputs could not be redeemed; the wallet file was not spent again");
+  }
+  return redeemSent(o, file, wallet, sent, token, sent.credential);
+}
+
 async function payCashu(o) {
   const file = process.env.ATTACKFEE_CASHU_SOURCE ?? "";
   if (!file) throw new Fail("set ATTACKFEE_CASHU_SOURCE to the wallet file (fund.mjs makes one)");
   const wallet = await readWallet(file); // refuses a file group or others can read, before any request
   if (!wallet) throw new Fail("the wallet file does not exist");
   const proxy = mintProxy();
+  const pendingPath = file + ".swap-pending";
+  // A swap file still on disk is resumed below, and that run pays again. No swap file means a
+  // previous run removed it before redeem finished, so finish those parked outputs first.
+  const swapFile = await readSecretJson(pendingPath);
   await recoverPending(file, wallet, proxy);
+  if (!swapFile) {
+    const resumed = await redeemParked(o, file, wallet);
+    if (resumed !== null) return resumed;
+  }
   const offer = await offerFor(o);
   if (offer.exp * 1000 <= Date.now()) throw new Fail("the offer has expired; run again");
   // An exact subset is sent as it is. Otherwise the payer swaps only a covering subset and
   // reports which secrets left, so the rest stay in the file.
   const exact = exactSubset(wallet.proofs, offer.amount);
-  const pendingPath = file + ".swap-pending";
   let change = null;
   let spentSecrets = exact ? exact.map((p) => p.secret) : null;
   const pay = cashuPayer({ proofs: exact ?? wallet.proofs, mint: wallet.mint }, {
@@ -183,6 +233,7 @@ async function payCashu(o) {
   // The spent proofs are gone at the mint once a swap happened (or are about to be sent as they are).
   // Save the change and the sent proofs before redeeming, so nothing is lost if this run stops.
   const sent = { offer_id: offer.id, proofs: hexProofs(token) };
+  if (typeof offer.credential === "string" && offer.credential !== "") sent.credential = offer.credential;
   const used = new Set(spentSecrets);
   const kept = wallet.proofs.filter((p) => !used.has(p.secret));
   const fresh = (change ? hexProofs(change) : []).filter((p) => !used.has(p.secret) && !kept.some((k) => k.secret === p.secret));
@@ -193,15 +244,7 @@ async function payCashu(o) {
   if (process.env.ATTACKFEE_STOP_AFTER === "wallet") throw new Fail("stopped after the swap outputs were saved");
   await unlink(pendingPath).catch(() => {});
   say("paid: " + total(sent.proofs) + " sat; " + total(wallet.proofs) + " sat left in the wallet file (mode 0600)");
-
-  const r = await post(o, "/v1/redeem", JSON.stringify({ offer_id: offer.id, kind: "cashu", token, credential: offer.credential }));
-  if (r.status !== 200 || typeof r.body?.pass !== "string") {
-    throw new Fail("redeem refused (" + r.status + (typeof r.body?.error === "string" ? " " + r.body.error : "") + "); the sent proofs stay under \"unconfirmed\" in the wallet file");
-  }
-  wallet.unconfirmed = wallet.unconfirmed.filter((x) => x !== sent);
-  await writeWallet(file, wallet);
-  say("redeemed: one-use pass, " + (r.body.cls ?? "write") + ", valid until " + new Date(r.body.exp * 1000).toISOString());
-  return writeWithPass(o, r.body.pass);
+  return redeemSent(o, file, wallet, sent, token, sent.credential);
 }
 
 /** Resolve on the next line from stdin, or when the offer expires (false), whichever is first. */

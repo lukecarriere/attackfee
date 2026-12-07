@@ -7,6 +7,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join, extname } from "node:path";
 import { chromium } from "playwright";
+import { shellSkip } from "./needs-setup.ts";
 // @ts-ignore plain JS build script
 import { build, pagePath, pluginRelease } from "../website/build.mjs";
 
@@ -37,7 +38,7 @@ before(async () => {
 });
 after(() => server?.close());
 
-test("header, footer, docs subnav, and standalone in-body links are at least 24×24 CSS pixels", async () => {
+test("header, footer, docs subnav, and standalone in-body links are at least 24×24 CSS pixels", { skip: shellSkip() }, async () => {
   const zipText = `attackfee-${rel.version}.zip`;
   const browser = await chromium.launch();
   const problems: string[] = [];

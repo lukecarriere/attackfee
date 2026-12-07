@@ -5,7 +5,8 @@
 //                                                       which checks them against the Node side)
 //                  php tests/php/run-issuer.php --verify < {challenge, solution, now}
 declare(strict_types=1);
-require __DIR__ . '/../../packages/server-php/vendor/autoload.php';
+require __DIR__ . '/../needs-setup.php';
+attackfee_autoload_or_skip();
 
 use Attackfee\Policy;
 use Attackfee\Protocol;

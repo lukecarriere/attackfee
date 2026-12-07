@@ -8,6 +8,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join, extname } from "node:path";
 import { chromium } from "playwright";
+import { shellSkip } from "./needs-setup.ts";
 // @ts-ignore plain JS build script
 import { build, DOC_PAGES, GUIDE_PAGES, ICON_TAGS, pagePath, pluginRelease, parseGuide } from "../website/build.mjs";
 // @ts-ignore plain JS helper
@@ -94,7 +95,7 @@ before(async () => {
 });
 after(() => server?.close());
 
-test("guides in a browser: 200, same-origin, no sideways scroll at phone width", async () => {
+test("guides in a browser: 200, same-origin, no sideways scroll at phone width", { skip: shellSkip() }, async () => {
   const browser = await chromium.launch();
   try {
     for (const width of [390, 320, 1280]) {

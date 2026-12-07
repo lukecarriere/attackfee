@@ -14,6 +14,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { chromium, type Browser, type Page } from "playwright";
+import { shellSkip } from "./needs-setup.ts";
 import { agentPay } from "../packages/agent/src/agent-pay.ts";
 import { drain } from "./helpers.ts";
 
@@ -34,7 +35,8 @@ async function up(url: string) {
 }
 const wpConfigured = CREDS !== "" && WPCLI !== "" && WPPATH !== "";
 const wpUp = wpConfigured && (await up(WP + "/wp-json/attackfee/v1/health")) && existsSync(CREDS) && existsSync(WPCLI);
-const skip = !wpConfigured ? "WP_ADMIN_CREDENTIALS, WP_CLI and WP_PATH are unset" : wpUp ? false : `local WordPress not running at ${WP} (run packages/wp-attackfee/dev/setup-local-wp.sh)`;
+const skipWp = !wpConfigured ? "WP_ADMIN_CREDENTIALS, WP_CLI and WP_PATH are unset" : wpUp ? false : `local WordPress not running at ${WP} (run packages/wp-attackfee/dev/setup-local-wp.sh)`;
+const skip = skipWp || shellSkip();
 const demoKey = existsSync(DEMO_KEY_FILE) ? readFileSync(DEMO_KEY_FILE, "utf8").trim() : "";
 const demoUp = wpUp && demoKey !== "" && (await up(DEMO + "/v1/health"));
 const skipDemo = skip || (demoUp ? false : "Node demo on :8787 not running");

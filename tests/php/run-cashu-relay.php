@@ -1,7 +1,8 @@
 <?php
 // Cashu relay shape in the PHP library: header copy and redeem fields. No mint call, no proof check.
 declare(strict_types=1);
-require __DIR__ . '/../../packages/server-php/vendor/autoload.php';
+require __DIR__ . '/../needs-setup.php';
+attackfee_autoload_or_skip();
 
 use Attackfee\Settlement;
 

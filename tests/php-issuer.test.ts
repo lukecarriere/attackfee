@@ -7,10 +7,12 @@ import { checkChallenge, verifyPassToken } from "../packages/protocol/src/index.
 import { workParams } from "../packages/protocol/src/policy.ts";
 import { DEFAULT_WORK } from "../packages/server-node/src/config.ts";
 import { createWorkAdapter, solveWork } from "../packages/work-adapter/src/index.ts";
+import { phpSkip } from "./needs-setup.ts";
 
-const fx = JSON.parse(execFileSync("php", ["tests/php/run-issuer.php", "--json"], { encoding: "utf8" }));
+const noPhp = phpSkip();
+const fx: any = noPhp ? {} : JSON.parse(execFileSync("php", ["tests/php/run-issuer.php", "--json"], { encoding: "utf8" }));
 
-test("PHP Policy.workParams == Node workParams (adaptive off) for every class, device and mode", () => {
+test("PHP Policy.workParams == Node workParams (adaptive off) for every class, device and mode", { skip: noPhp }, () => {
   for (const [k, php] of Object.entries<any>(fx.policy)) {
     const [action, ua_class, mode] = k.split("|");
     const node = workParams({ ...DEFAULT_WORK, mode: mode as any }, action as any, { ua_class: ua_class as any, recent_redeems: 0, velocity_enabled: false });
@@ -20,7 +22,7 @@ test("PHP Policy.workParams == Node workParams (adaptive off) for every class, d
 
 const phpVerify = (input: unknown) => JSON.parse(execFileSync("php", ["tests/php/run-issuer.php", "--verify"], { input: JSON.stringify(input), encoding: "utf8" }));
 
-test("a PHP-minted challenge passes the Node envelope check, and the browser solver's answer verifies on PHP", async () => {
+test("a PHP-minted challenge passes the Node envelope check, and the browser solver's answer verifies on PHP", { skip: noPhp }, async () => {
   const c = await checkChallenge(fx.secret, fx.challenge, { now: fx.now, site: fx.site });
   const sol = await solveWork(c.work); // the same engine solver the widget's workers run
   assert.ok(sol);
@@ -35,7 +37,7 @@ test("a PHP-minted challenge passes the Node envelope check, and the browser sol
   assert.equal(v.ok, false);
 });
 
-test("a PHP pass verifies on Node with the same claims (900 s, 20 uses)", async () => {
+test("a PHP pass verifies on Node with the same claims (900 s, 20 uses)", { skip: noPhp }, async () => {
   const claims = await verifyPassToken(fx.secret, fx.pass, { now: fx.now, site: fx.site, action: "write" });
   assert.deepEqual(claims, fx.claims);
   assert.equal(claims.exp - claims.iat, 900);

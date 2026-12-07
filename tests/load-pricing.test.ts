@@ -11,6 +11,7 @@
 // The live WordPress legs of the parity check are in wp-load-pricing.test.ts.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
+import { phpSkip } from "./needs-setup.ts";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -378,7 +379,7 @@ const priceAnswer = (load: boolean): Resp => ({ status: 200, body: { status: "te
 const MANIFEST = "$out = attackfee_wp_manifest()['tools'][1]['price'];";
 const PRICE = "$r = attackfee_wp_rest_price(new WP_REST_Request(['action' => 'write'])); $out = ['status' => $r->status] + $r->body;";
 
-test("WP manifest: asks GET /v1/owner/price?net=1 and shows the base-price note only when the server reports load_pricing true", () => {
+test("WP manifest: asks GET /v1/owner/price?net=1 and shows the base-price note only when the server reports load_pricing true", { skip: phpSkip() }, () => {
   for (const load of [false, true]) {
     const r = wpPhp({ code: MANIFEST, responses: { "GET /v1/owner/price?net=1": priceAnswer(load) } });
     assert.deepEqual(r.calls.map((c: any) => c.method + " " + c.path), ["GET /v1/owner/price?net=1"]);
@@ -393,7 +394,7 @@ test("WP manifest: asks GET /v1/owner/price?net=1 and shows the base-price note 
   assert.equal(odd.out.note, undefined);
 });
 
-test("WP price cache: an answer cached without the net_declared mark (an older plugin) is asked again, so a declared and an undeclared answer never mix; a marked one is reused", () => {
+test("WP price cache: an answer cached without the net_declared mark (an older plugin) is asked again, so a declared and an undeclared answer never mix; a marked one is reused", { skip: phpSkip() }, () => {
   const stale = { status: "test", prices: PRICES, load_pricing: { search: true, write: true, account: true, admin: true }, fx: FX };
   const r = wpPhp({ code: MANIFEST, transients: { attackfee_wp_price_cache: stale }, responses: { "GET /v1/owner/price?net=1": priceAnswer(false) } });
   assert.equal(r.calls.length, 1, "refetched");
@@ -403,7 +404,7 @@ test("WP price cache: an answer cached without the net_declared mark (an older p
   assert.equal(fresh.out.note, BASE_PRICE_NOTE);
 });
 
-test("WP /price: load-priced, it quotes the visitor's network (load_multiplier a number); quote down or wrong: base with null; not load-priced: no quote, x1", () => {
+test("WP /price: load-priced, it quotes the visitor's network (load_multiplier a number); quote down or wrong: base with null; not load-priced: no quote, x1", { skip: phpSkip() }, () => {
   const server = { REMOTE_ADDR: "127.0.0.1", HTTP_X_FORWARDED_FOR: "203.0.113.9" };
   const quoteAnswer = (b: object): Resp => ({ status: 200, body: { status: "test", action: "write", fx: FX, ...b } });
   const hot = wpPhp({ code: PRICE, server, trusted: "127.0.0.1", responses: { "GET /v1/owner/price?net=1": priceAnswer(true), "POST /v1/owner/quote": quoteAnswer({ amount_msat: 20000, load_multiplier: 2 }) } });
@@ -422,7 +423,7 @@ test("WP /price: load-priced, it quotes the visitor's network (load_multiplier a
   assert.equal(noNet.out.load_multiplier, 1);
 });
 
-test("WP relay: offers and paid redeems carry the visitor's network (from REMOTE_ADDR, or X-Forwarded-For only behind a listed proxy), never the address", () => {
+test("WP relay: offers and paid redeems carry the visitor's network (from REMOTE_ADDR, or X-Forwarded-For only behind a listed proxy), never the address", { skip: phpSkip() }, () => {
   const offer = { id: "off_1", kind: "ln402", amount_msat: 10000, invoice: "inv-opaque", macaroon: "mac-opaque", exp: 9999999999 };
   const responses = { "POST /v1/owner/offers": { status: 200, body: { offers: [offer], www_authenticate: "X-Test" } }, "POST /v1/owner/redeem": { status: 200, body: { ok: true, cls: "write", amount_msat: 10000, fee_msat: 1000, net_msat: 9000 } } };
   const code = "$out = [attackfee_wp_relay_offers('write') !== null, attackfee_wp_relay_redeem(['offer_id' => 'off_1', 'kind' => 'ln402', 'preimage' => str_repeat('ab', 32), 'macaroon' => 'mac-opaque'])[0]];";

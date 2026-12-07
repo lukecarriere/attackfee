@@ -8,6 +8,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, mkdirSync } from "node:fs";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { shellSkip } from "./needs-setup.ts";
 import { solveWork } from "../packages/work-adapter/src/index.ts";
 import { drain } from "./helpers.ts";
 
@@ -27,7 +28,8 @@ async function up(url: string) {
   try { return (await drain(await fetch(url, { signal: AbortSignal.timeout(2000) }))).ok; } catch { return false; }
 }
 const wpUp = CREDS !== "" && (await up(WP + "/wp-json/attackfee/v1/health")) && existsSync(CREDS);
-const skip = CREDS === "" ? "WP_ADMIN_CREDENTIALS is unset" : wpUp ? false : `local WordPress not running at ${WP} (run packages/wp-attackfee/dev/setup-local-wp.sh)`;
+const skipWp = CREDS === "" ? "WP_ADMIN_CREDENTIALS is unset" : wpUp ? false : `local WordPress not running at ${WP} (run packages/wp-attackfee/dev/setup-local-wp.sh)`;
+const skip = skipWp || shellSkip();
 const demoKey = existsSync(DEMO_KEY_FILE) ? readFileSync(DEMO_KEY_FILE, "utf8").trim() : "";
 const demoUp = wpUp && demoKey !== "" && (await up(DEMO + "/v1/health"));
 

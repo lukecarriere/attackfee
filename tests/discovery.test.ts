@@ -2,6 +2,7 @@
 // as the 402 offer, free with no challenge, the MCP tool list, the end-to-end MCP flow with a test
 // payment, and the discovery lint rule. Live targets (Node, WordPress, edge) are in discovery-live.test.ts.
 import { test, before, after } from "node:test";
+import { phpSkip } from "./needs-setup.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -74,7 +75,7 @@ echo json_encode(['manifest' => attackfee_wp_manifest(), 'searchPrice' => ['stat
   return JSON.parse(execFileSync("php", [], { input: php, encoding: "utf8" }));
 }
 
-test("WordPress manifest lists no search class or search price (search is a free read on WordPress); Node keeps it", () => {
+test("WordPress manifest lists no search class or search price (search is a free read on WordPress); Node keeps it", { skip: phpSkip() }, () => {
   // Static: the constant every WordPress discovery output is built from.
   const m = /const ATTACKFEE_WP_PAID_CLASSES = \[([^\]]*)\];/.exec(WP_DISCOVERY);
   assert.ok(m, "ATTACKFEE_WP_PAID_CLASSES is defined in discovery.php");

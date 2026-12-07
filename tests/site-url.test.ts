@@ -9,6 +9,7 @@
 // The WordPress side runs under PHP-CLI (tests/php/run-discovery.php), no WordPress install needed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { phpSkip } from "./needs-setup.ts";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -85,7 +86,7 @@ test("PHP attackfee_wp_parse_site_url: same pattern and same answers as the prot
   });
 });
 
-test("unset: attackfee.json and agents.json from Node, edge and WordPress are byte-identical to the discovery golden file", async () => {
+test("unset: attackfee.json and agents.json from Node, edge and WordPress are byte-identical to the discovery golden file", { skip: phpSkip() }, async () => {
   assert.equal(GOLDEN.base_commit, "23108ec24caed790332740013b4178a52b1acdcb");
   assert.deepEqual(Object.keys(GOLDEN.docs).sort(), ["edge work agents.json", "edge work attackfee.json", "node paid agents.json", "node paid attackfee.json", "node work agents.json", "node work attackfee.json", "wp paid agents.json", "wp paid attackfee.json", "wp work agents.json", "wp work attackfee.json"]);
   const now = await allDocsUnset(ROOT);
@@ -102,7 +103,7 @@ const withDocs = (golden: string, url: string) => {
   return golden.replace('"docs":null,', `"docs":${JSON.stringify(url)},`);
 };
 
-test("set: docs is exactly ATTACKFEE_SITE_URL in Node, edge and WordPress; nothing else changes", async () => {
+test("set: docs is exactly ATTACKFEE_SITE_URL in Node, edge and WordPress; nothing else changes", { skip: phpSkip() }, async () => {
   for (const raw of [SITE, SITE + "/"]) {
     const got = { ...(await nodeDocs(ROOT, { ATTACKFEE_SITE_URL: raw })), ...(await edgeDocs(ROOT, { ATTACKFEE_SITE_URL: raw })), ...phpDocs(ROOT, raw).docs };
     for (const k of Object.keys(GOLDEN.docs)) {
@@ -135,7 +136,7 @@ test("edge: wrangler.toml sets no ATTACKFEE_SITE_URL (unset by default)", () => 
   assert.ok(!/ATTACKFEE_SITE_URL/.test(readFileSync(ROOT + "/packages/edge-cf/wrangler.toml", "utf8")));
 });
 
-test("invalid: logged once and treated as unset in Node, edge and WordPress (output identical to the discovery golden file)", async () => {
+test("invalid: logged once and treated as unset in Node, edge and WordPress (output identical to the discovery golden file)", { skip: phpSkip() }, async () => {
   const invalid = ["http://" + "site.example", "https://", "garbage", "https://site.example?x=1", "https://127.0.0.1"];
   for (const raw of invalid) {
     const nodeWarn: string[] = [];
@@ -176,7 +177,7 @@ function wpManifestLog(store: string, constant: unknown, skew = 0): string[] {
   return r.stderr.split("\n").filter((l) => l.includes("Attackfee: ATTACKFEE_SITE_URL"));
 }
 
-test("WordPress: an invalid ATTACKFEE_SITE_URL is logged at most once an hour across requests (attackfee_wp_site_url_warned transient)", () => {
+test("WordPress: an invalid ATTACKFEE_SITE_URL is logged at most once an hour across requests (attackfee_wp_site_url_warned transient)", { skip: phpSkip() }, () => {
   const dir = mkdtempSync(tmpdir() + "/attackfee-site-url-");
   const store = dir + "/transients.json";
   const bad = "garbage-once-an-hour";

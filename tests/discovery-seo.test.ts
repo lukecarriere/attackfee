@@ -7,7 +7,8 @@ import { createServer, type Server } from "node:http";
 import { mkdtempSync, readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium } from "playwright";
+import { chromium, type Browser } from "playwright";
+import { shellSkip } from "./needs-setup.ts";
 import { wwwRedirect, workerHandles, movedPage } from "../packages/edge-cf/src/host-redirect.ts";
 import { build, cliSiteRaw, discoveryFiles, pagePath, HOME, PAGES, DOC_PAGES, LEGAL_PAGES, LLMS_BODY, LLMS_SUMMARY, LLMS_SITE, OG_ALT, DEMO_DESCRIPTION, homeStrings } from "../website/build.mjs";
 
@@ -94,7 +95,15 @@ test("sitemap lists the public pages and no API routes; llms.txt uses only sente
   assert.ok(llms.includes(`](${SITE}/): ${HOME.description}`));
 });
 
-test("homepage JSON-LD is SoftwareApplication and the site CSP allows that script by hash", async () => {
+test("npm run setup installs the Chromium headless shell this JSON-LD check launches", () => {
+  const pkg = JSON.parse(readFileSync(ROOT + "package.json", "utf8")) as { scripts?: { setup?: string } };
+  assert.equal(pkg.scripts?.setup, "node scripts/setup-test.mjs");
+  const src = readFileSync(ROOT + "scripts/setup-test.mjs", "utf8");
+  assert.match(src, /npx playwright install chromium --only-shell/);
+  assert.match(src, /chromium", "--only-shell"/);
+});
+
+test("homepage JSON-LD is SoftwareApplication and the site CSP allows that script by hash", async (t) => {
   const dir = build(tmp(), SITE, () => {});
   const home = readFileSync(dir + "index.html", "utf8");
   const body = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(home)![1];
@@ -130,10 +139,18 @@ test("homepage JSON-LD is SoftwareApplication and the site CSP allows that scrip
     const ext = rel.split(".").pop()!;
     res.writeHead(200, { "content-type": types[ext] ?? "application/octet-stream", "content-security-policy": csp }).end(readFileSync(dir + rel));
   });
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  const browser = await chromium.launch();
+  // Skip before listen. A missing shell used to throw from launch while this server was still
+  // open, and the suite hung on that socket.
+  const noShell = shellSkip();
+  if (noShell) {
+    t.skip(noShell);
+    return;
+  }
+  let browser: Browser | undefined;
   try {
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    browser = await chromium.launch();
     const page = await browser.newPage();
     const problems: string[] = [];
     await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => console.error("CSP " + e.violatedDirective + " " + e.blockedURI)));
@@ -149,8 +166,9 @@ test("homepage JSON-LD is SoftwareApplication and the site CSP allows that scrip
     assert.equal(await page.evaluate(() => document.scripts.length), 0);
     assert.match(await page.locator("h1").innerText(), /Privacy/);
   } finally {
-    await browser.close();
-    server.close();
+    await browser?.close().catch(() => {});
+    server.closeAllConnections?.();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
 

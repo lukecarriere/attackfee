@@ -12,6 +12,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { phpSkip } from "./needs-setup.ts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -23,6 +24,7 @@ import { phpDocs } from "./discovery-docs.ts";
 import { HOME } from "../website/build.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const noPhp = phpSkip();
 const OLD_DESC = "A small cost on each write, paid in background work. Reads stay free. Does not identify the caller.";
 const NEW_DESC = "A small cost on each write, paid in background work or per action over HTTP 402. Reads stay free. Does not identify the caller.";
 const OLD_REFUSED = "The server answers 403 and includes a fresh challenge.";
@@ -40,8 +42,16 @@ function assertNoZeroPrice(doc: any, label: string) {
   assert.equal(/"amount_msat":0[,}]/.test(text), false, label + ": no amount_msat 0");
 }
 
+test("npm run setup installs the PHP library these copy checks load", () => {
+  const pkg = JSON.parse(readFileSync(ROOT + "package.json", "utf8")) as { scripts?: { setup?: string } };
+  assert.equal(pkg.scripts?.setup, "node scripts/setup-test.mjs");
+  const src = readFileSync(ROOT + "scripts/setup-test.mjs", "utf8");
+  assert.match(src, /"composer", \["install"/);
+  assert.match(src, /packages\/server-php/);
+});
+
 // (a)
-test("(a) the manifest description names background work and HTTP 402, on Node, the edge and WordPress", () => {
+test("(a) the manifest description names background work and HTTP 402, on Node, the edge and WordPress", { skip: noPhp }, () => {
   assert.equal(MANIFEST_DESCRIPTION, NEW_DESC);
   const php = readFileSync(ROOT + "packages/wp-attackfee/includes/discovery.php", "utf8");
   assert.ok(php.includes(`'${NEW_DESC}'`), "WordPress manifest description");
@@ -52,7 +62,7 @@ test("(a) the manifest description names background work and HTTP 402, on Node, 
 });
 
 // (c)
-test("(c) price-check shows the gate's per-class prices from the same table; pass-check shows no price; never $0", () => {
+test("(c) price-check shows the gate's per-class prices from the same table; pass-check shows no price; never $0", { skip: noPhp }, () => {
   const prices = { write: { amount_msat: 12000, usd: "0.0077" }, search: { amount_msat: 3000, usd: "0.0020" }, account: { amount_msat: 26000, usd: "0.0166" }, admin: { amount_msat: 101000, usd: "0.0644" } };
   const paid = buildManifest({ api: "https://x.test/v1", docs: null, status: "cashu", prices, methods: ["cashu"] });
   const check = toolOf(paid, "price_write_action");
