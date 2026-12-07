@@ -24,6 +24,7 @@
 | The site-key field is `type=text` and the admin line height is at least 1.75. | `tests/wp.test.ts` |
 | pstack budget is low. Skip `/swarm` and `/arena` unless a design is contested. | this file |
 | An author `display` rule must not show an element that carries `hidden`. | `npm run lint:hidden` (`scripts/hidden-attr.ts`) |
+| Every `packages/*/package.json` sets `publishConfig.provenance` to false. | `tests/check-dist-provenance.test.ts`, `scripts/mutate-check-dist.mjs` |
 | A page's Markdown twin holds every text block of its HTML `<main>`, and the HTML changes only by one alternate link. robots.txt names every `AI_AGENTS` entry. | `tests/agent-markdown.test.ts`, `tests/agent-view-worker.test.ts`, `scripts/live-checks.mjs` agentRead |
 
 ## Rule -> enforcer
@@ -36,6 +37,7 @@
 | An author `display` rule must not show an element that carries `hidden`. | `scripts/hidden-attr.ts` | [tests/hidden-attr.test.ts](tests/hidden-attr.test.ts) |
 | Two receives that share an input get one pass from the one stored swap. | `scripts/mutate-cashu-overlap.mjs` | [tests/settlement-cashu-receive.test.ts](tests/settlement-cashu-receive.test.ts) |
 | An owner withdrawal writes its pending row before the melt, refuses more than the balance before any mint call, books `withdrawn` once, sends one melt at a time, and returns unpaid proofs. | `scripts/mutate-cashu-melt.mjs` | [tests/edge-owner-withdraw.test.ts](tests/edge-owner-withdraw.test.ts) |
+| Every `packages/*/package.json` sets `publishConfig.provenance` to false. A missing key fails. | `scripts/mutate-check-dist.mjs` | [tests/check-dist-provenance.test.ts](tests/check-dist-provenance.test.ts) |
 
 Cannot catch, in `scripts/cashu-guards.ts`:
 

@@ -69,6 +69,9 @@ jobs:
       - name: Cashu melt mutants
         run: node scripts/mutate-cashu-melt.mjs
 
+      - name: Package provenance mutants
+        run: node scripts/mutate-check-dist.mjs
+
   # R5 payment end-to-end gate: the built Worker under wrangler dev --local, the loopback
   # keyset mint (no real mint, no real sats), one paid write through to the owner routes.
   # SITE_SECRET and OWNER_KEY are random per run, written to a 0600 .dev.vars by the script
