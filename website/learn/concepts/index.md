@@ -92,5 +92,9 @@ These pages define Attackfee, write surfaces, and passes. They also show how to 
 - [Why staging and production need their own site ids](/learn/concepts/why-staging-and-production-need-their-own-site-ids)
 - [How to run the test suite from a clean checkout](/learn/concepts/how-to-run-the-test-suite-from-a-clean-checkout)
 - [Why a one-click action is still a write](/learn/concepts/why-a-one-click-action-is-still-a-write)
+- [How to install Attackfee packages from npm](/learn/concepts/how-to-install-attackfee-packages-from-npm)
+- [How to read Attackfee server logs](/learn/concepts/how-to-read-attackfee-server-logs)
+- [How to run the edge worker locally](/learn/concepts/how-to-run-the-edge-worker-locally)
+- [How adaptive velocity raises work under load](/learn/concepts/how-adaptive-velocity-raises-work-under-load)
 
 The [docs](/docs) are the install path. The [demo](/demo) is a contact form protected as a write.
