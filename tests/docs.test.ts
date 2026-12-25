@@ -143,9 +143,8 @@ test("docs page /docs/http-402 exists with its title and is listed in the sitema
   const page = DOC_PAGES.find((p: { file: string }) => p.file === "docs/http-402");
   assert.ok(page, "docs/http-402 is in DOC_ORDER");
   assert.equal(page.nav, "HTTP 402");
-  const ask = DOC_PAGES.findIndex((p: { file: string }) => p.file === "docs/ask");
-  const http = DOC_PAGES.findIndex((p: { file: string }) => p.file === "docs/http-402");
-  assert.equal(http, ask + 1, "HTTP 402 follows Agent calls");
+  const files = DOC_PAGES.map((p: { file: string }) => p.file);
+  assert.equal(files.indexOf("docs/http-402"), files.indexOf("docs/ask") + 1, "HTTP 402 follows Agent calls");
   assert.equal(existsSync(OUT + "docs/http-402.html"), true);
   const h = readFileSync(OUT + "docs/http-402.html", "utf8");
   assert.match(h, /<title>HTTP 402 for writes, not reads · Attackfee<\/title>/);
