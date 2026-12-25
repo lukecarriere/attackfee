@@ -33,11 +33,11 @@ Pay-per-crawl systems and Attackfee both use HTTP responses to put a cost on aut
 
 ## What pay-per-crawl targets
 
-Pay-per-crawl targets the **read side** (`GET` requests for articles, documentation, product pages, and feeds). Its goal is to meter or block crawlers and answer engines from fetching public pages unless they pay or hold a license. The trade-off is visibility: blocking or gating `GET` requests can hide your content from new readers, search indexes, and answer engines.
+Pay-per-crawl targets the read side (`GET` requests for articles, documentation, product pages, and feeds). Its goal is to meter or block crawlers and answer engines from fetching public pages unless they pay or hold a license. The trade-off is visibility: blocking or gating `GET` requests can hide your content from new readers, search indexes, and answer engines.
 
 ## What Attackfee targets
 
-Attackfee targets the **write side** (`POST`, `PUT`, `PATCH`, and `DELETE` requests that store data, send mail, trigger staff review, or hit a paid backend). `GET`, `HEAD`, and `OPTIONS` page views stay free by default, and Attackfee's own `/.well-known/attackfee.json` explicitly lists `page views`, `crawler blocking`, and `citation licensing` under `not_for`.
+Attackfee targets the write side (`POST`, `PUT`, `PATCH`, and `DELETE` requests that store data, send mail, trigger staff review, or hit a paid backend). `GET`, `HEAD`, and `OPTIONS` page views stay free by default, and Attackfee's own `/.well-known/attackfee.json` explicitly lists `page views`, `crawler blocking`, and `citation licensing` under `not_for`.
 
 - **Reads stay open:** People, search crawlers, and AI answer engines fetch HTML pages and `.md` twins with no pass and no gate.
 - **Writes carry a small cost:** Comments, contact forms, signups, logins, posted search, and write APIs require a valid pass earned through background work (people never pay money) or, on sites with payments enabled such as `attackfee.dev`, through an HTTP 402 offer.
