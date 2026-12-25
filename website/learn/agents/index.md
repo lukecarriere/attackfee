@@ -47,5 +47,7 @@ Automated clients can already read an Attackfee site. These pages explain how th
 - [How to read Attackfee pages as Markdown](/learn/agents/how-to-read-attackfee-pages-as-markdown)
 - [An agent checks a pass before writing](/learn/agents/an-agent-checks-a-pass-before-writing)
 - [How to solve a work challenge in Node](/learn/agents/how-to-solve-a-work-challenge-in-node)
+- [How to configure and run attackfee-mcp](/learn/agents/how-to-configure-and-run-attackfee-mcp)
+- [How to use the agent SDK with WordPress](/learn/agents/how-to-use-the-agent-sdk-with-wordpress)
 
 See also the [agent docs](/docs/agent) and [agent calls](/docs/ask).

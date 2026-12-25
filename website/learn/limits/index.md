@@ -44,5 +44,7 @@ Attackfee prices writes and leaves reads free. It does not identify the caller, 
 - [How to set the challenge rate limit](/learn/limits/how-to-set-the-challenge-rate-limit)
 - [What the challenge rate limit means on a shared network](/learn/limits/challenge-rate-limits-on-a-shared-network)
 - [How to use Attackfee alongside rate limits](/learn/limits/how-to-use-attackfee-alongside-rate-limits)
+- [What happens if a pass is copied or stolen](/learn/limits/what-happens-if-a-pass-is-copied-or-stolen)
+- [How Attackfee protects the issuer itself](/learn/limits/how-attackfee-protects-the-issuer-itself)
 
 The product privacy statement for the public site is at [/privacy](/privacy).

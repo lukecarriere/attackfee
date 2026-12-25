@@ -205,6 +205,13 @@ test("renderer: one h1, crumbs, related links, JSON-LD, and twin parity", async 
   assert.equal(plain.markdown.startsWith("# A write surface\n"), true);
   assert.doesNotMatch(plain.html, /href="[^"]*\.html/);
 
+  const bold = learn.parseLearnFile("concepts/a-write-surface.md", source("concepts/a-write-surface.md", goodFields(), "# A write surface\n\n- **Reads stay free.** Page views stay open.\n\nSee the [docs](/docs).\n").text);
+  assert.deepEqual(bold.errors, []);
+  const boldPage = learn.renderLearnPage(bold.page, { base: SITE, lastmod: "2026-11-20", labels, hubPages: [] });
+  assert.match(boldPage.html, /<li><b>Reads stay free\.<\/b> Page views stay open\.<\/li>/);
+  const boldMd = squash(markdownPlain(boldPage.markdown));
+  for (const block of mainBlocks(boldPage.html)) assert.ok(boldMd.includes(squash(block)), block);
+
   const linked = learn.renderLearnPage(parsed.page, { base: SITE, lastmod: "", labels, hubPages: ["concepts"] });
   assert.match(linked.html, /href="\/learn\/concepts"/);
   const linkedDoc = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(linked.html)![1]);
