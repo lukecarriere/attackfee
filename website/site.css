@@ -25,7 +25,7 @@ h1{font:700 48px/1.05 "Attackfee Sans",system-ui,sans-serif;letter-spacing:-.03e
 h1:before{content:"";display:block;width:40px;height:4px;background:var(--af-signal);margin:0 0 20px}
 p{margin:0 0 20px;max-width:34em}
 main>p:first-of-type{font-size:21px;line-height:1.5}
-ul{margin:0 0 20px;padding-left:1.25rem;max-width:34em}
+ul,ol{margin:0 0 20px;padding-left:1.25rem;max-width:34em}
 li{margin:0 0 8px}
 a:focus-visible{outline:2px solid var(--af-signal-deep);outline-offset:3px;border-radius:2px}
 .site-foot{background:var(--af-ink);color:var(--af-hail);padding:24px 40px 32px;font-size:.875rem}

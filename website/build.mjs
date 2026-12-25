@@ -14,6 +14,7 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { twinPath, alternateLink, homeMarkdown, sourceMarkdown, demoMarkdown, llmsFull } from "./agent-text.mjs";
+import { openApiJson } from "../scripts/gen-openapi.mjs";
 import { learnSourceFiles, loadLearnPages, validateLearnDir, renderLearnPage, learningLines, llmsLearnText, listingGaps, learnIndexGaps, useGuide } from "./learn.mjs";
 import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -26,7 +27,7 @@ export const MOVED_PAGES = { "/mission": "/#why", "/vision": "/#why", "/values":
 export const PAGES = [];
 
 /** Site nav on every page (site-copy.md "Nav"), after the wordmark. */
-export const SITE_NAV = [["/#how", "How it works"], ["/#agents", "For agents"], ["/#limits", "Limits"], ["/demo", "Demo"], ["/docs", "Docs"], ["/learn", "Learn"]];
+export const SITE_NAV = [["/#how", "How it works"], ["/#agents", "For agents"], ["/#limits", "Limits"], ["/pricing", "Pricing"], ["/demo", "Demo"], ["/docs", "Docs"], ["/learn", "Learn"]];
 /** The nav links; `current` ("/demo" or "/docs") gets aria-current. */
 export function siteNav(current = "") {
   return SITE_NAV.map(([href, label]) => `<a href="${href}"${href === current ? ' aria-current="page"' : ""}>${label}</a>`).join("");
@@ -63,7 +64,7 @@ export const DEMO_DESCRIPTION = "A protected contact form on attackfee.dev. Send
  * Visitor guides. Order, nav labels and meta descriptions come from docs/copy.md "## Docs pages".
  * The homepage links to /docs. The four mission pages do not: their HTML stays the released bytes.
  */
-const DOC_ORDER = ["docs/index", "docs/quick-start", "docs/widget", "docs/server", "docs/agent", "docs/mcp", "docs/ask", "docs/wordpress", "docs/self-hosting", "download/index"];
+const DOC_ORDER = ["docs/index", "docs/quick-start", "docs/widget", "docs/server", "docs/agent", "docs/mcp", "docs/ask", "docs/http-402", "docs/wordpress", "docs/self-hosting", "download/index"];
 
 export function loadDocMeta(copy = readFileSync(fileURLToPath(new URL("../docs/copy.md", import.meta.url)), "utf8")) {
   const from = copy.indexOf("\n## Docs pages\n");
@@ -178,6 +179,19 @@ export function loadLegalMeta(copy = readFileSync(fileURLToPath(new URL("../docs
 }
 
 export const LEGAL_PAGES = loadLegalMeta();
+
+/** /pricing meta description from docs/copy.md "## Pricing page". */
+export function loadPricingMeta(copy = readFileSync(fileURLToPath(new URL("../docs/copy.md", import.meta.url)), "utf8")) {
+  const from = copy.indexOf("\n## Pricing page\n");
+  if (from < 0) throw new Error('website: docs/copy.md has no "## Pricing page" section');
+  const next = copy.indexOf("\n## ", from + 1);
+  const sec = copy.slice(from, next < 0 ? undefined : next);
+  const m = /^- `website\/pricing` \(Pricing\): (.+)$/m.exec(sec);
+  if (!m) throw new Error("website: docs/copy.md Pricing page section is missing the description");
+  return { file: "pricing", nav: "Pricing", description: m[1] };
+}
+
+export const PRICING_PAGE = loadPricingMeta();
 
 /** Footer on every page: root-relative links to the legal and support pages. */
 export const FOOTER_LINE = "Attackfee runs on your own server. This site has no analytics and no tracking scripts.";
@@ -425,7 +439,7 @@ function inline(s) {
 }
 
 function safeHref(url) {
-  return /^\/(?!\/)[A-Za-z0-9._~/-]*$/.test(url) && !url.includes("..") && !/\.html?(?:$|[?#])/i.test(url);
+  return /^\/(?!\/)[A-Za-z0-9._~/?=&%-]*$/.test(url) && !url.includes("..") && !/\.html?(?:$|[?#])/i.test(url);
 }
 
 /** Guide markdown: one h1, h2/h3, paragraphs, "- " lists, fenced code, and pipe tables (header row, --- row, body rows). */
@@ -457,6 +471,12 @@ export function parseGuide(md) {
       blocks.push({ list: items });
       continue;
     }
+    if (/^\d+\. /.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\d+\. /.test(lines[i])) items.push(lines[i++].replace(/^\d+\. /, "").trim());
+      blocks.push({ ol: items });
+      continue;
+    }
     if (line.startsWith("|")) {
       const rows = [];
       while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
@@ -468,7 +488,7 @@ export function parseGuide(md) {
       blocks.push({ table: { head, rows: body } });
       continue;
     }
-    if (/^(?:\* |\d+\. |>)/.test(line)) throw new Error("website: unsupported markdown in " + title + ": " + line);
+    if (/^(?:\* |>)/.test(line)) throw new Error("website: unsupported markdown in " + title + ": " + line);
     const buf = [];
     while (i < lines.length && !blank(i) && !lines[i].startsWith("```") && !lines[i].startsWith("#") && !lines[i].startsWith("- ") && !lines[i].startsWith("|")) buf.push(lines[i++].trim());
     blocks.push({ p: buf.join(" ") });
@@ -484,6 +504,7 @@ function guideBody(blocks) {
   return blocks.map((b) => {
     if (b.h) return `<h${b.h}>${inline(b.text)}</h${b.h}>`;
     if (b.list) return `<ul>${b.list.map((li) => `<li>${inline(li)}</li>`).join("")}</ul>`;
+    if (b.ol) return `<ol>${b.ol.map((li) => `<li>${inline(li)}</li>`).join("")}</ol>`;
     if (b.code != null) return `<pre tabindex="0"><code>${esc(b.code)}</code></pre>`;
     if (b.table) return `<table>\n<thead><tr>${b.table.head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead>\n<tbody>\n${b.table.rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("\n")}\n</tbody>\n</table>`;
     return `<p>${inline(b.p)}</p>`;
@@ -534,12 +555,12 @@ function copyPluginZip(out, rel) {
 
 /** Public HTML pages, in sitemap order. `download/index` is already in DOC_PAGES. */
 export function discoveryFiles() {
-  return ["index", ...PAGES.map((p) => p.file), ...DOC_PAGES.map((p) => p.file), ...learnSourceFiles(), ...LEGAL_PAGES.map((p) => p.file), "demo"];
+  return ["index", ...PAGES.map((p) => p.file), ...DOC_PAGES.map((p) => p.file), "pricing", ...learnSourceFiles(), ...LEGAL_PAGES.map((p) => p.file), "demo"];
 }
 
 /** Paths a learn page may link to, besides other learn pages in the same set. */
 export function sitePaths() {
-  const set = new Set(["/", "/demo", ...Object.keys(MOVED_PAGES)]);
+  const set = new Set(["/", "/demo", "/pricing", "/pricing.js", "/openapi.json", ...Object.keys(MOVED_PAGES)]);
   for (const p of DOC_PAGES) set.add(pagePath(p.file));
   for (const p of LEGAL_PAGES) set.add(pagePath(p.file));
   for (const f of [...ICON_FILES, ...SITE_FILES, "site.css", "docs.css", "learn.css", "home.css", "demo.css", "demo.js", ...HOME_ASSETS]) set.add("/" + f);
@@ -618,6 +639,7 @@ function baselineDate(file) {
 function lastmodPaths(file) {
   if (file === "index") return ["website/build.mjs", "docs/copy.md"];
   if (file === "demo") return ["website/demo.html"];
+  if (file === "pricing") return ["website/pricing.md", "website/pricing.js"];
   return ["website/" + file + ".md"];
 }
 
@@ -708,11 +730,14 @@ export function llmsText(base) {
     "## Docs",
     "",
     ...DOC_PAGES.map((p) => link(pagePath(p.file), p.nav, p.description)),
+    "- [Full docs in one file](" + base + "/llms-full.txt): Every docs page above as plain text.",
+    "- [OpenAPI](" + base + "/openapi.json): The public /v1 API as OpenAPI 3.1.",
     "",
     ...learningLines(base, loadLearnPages()),
     "## Also on this site",
     "",
     link("/", "Attackfee", HOME.description),
+    link("/pricing", "Pricing", PRICING_PAGE.description),
     link("/demo", "Demo", DEMO_DESCRIPTION),
     ...LEGAL_PAGES.map((p) => link(pagePath(p.file), p.nav, p.description)),
     "",
@@ -779,9 +804,27 @@ function withJsonLdCsp(headers, html) {
   const body = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
   if (!body) return headers;
   const hash = createHash("sha256").update(body).digest("base64");
-  const from = "default-src 'none'; style-src 'self'";
+  const from = "script-src 'self'";
   if (!headers.includes(from)) throw new Error("website: site CSP line not found");
-  return headers.replace(from, `default-src 'none'; script-src 'sha256-${hash}'; style-src 'self'`);
+  return headers.replace(from, `script-src 'self' 'sha256-${hash}'`);
+}
+
+/** Pricing page: legal-style chrome, docs.css for the class table, and pricing.js for live USD. */
+export function renderPricing(md, base = null) {
+  const page = PRICING_PAGE;
+  const { title, blocks } = parseGuide(md);
+  const nav = siteNav("/pricing");
+  let body = guideBody(blocks);
+  body = body.replace(
+    /<td><a href="\/v1\/price\?action=(search|write|account|admin)">See \/v1\/price<\/a><\/td>/g,
+    '<td data-price="$1"><a href="/v1/price?action=$1">See /v1/price</a></td>',
+  );
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} · Attackfee</title><meta name="description" content="${esc(page.description)}">${socialTags(page.file, `${title} · Attackfee`, page.description, base)}${ICON_TAGS}<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/docs.css"></head><body>
+<header><div class="bar"><a class="mark" href="/">Attackfee<i aria-hidden="true"></i></a><nav aria-label="Pages">${nav}</nav></div></header>
+<main><h1>${esc(title)}</h1>
+${body}
+</main>${FOOTER}<script src="/pricing.js" defer></script></body></html>`;
 }
 
 /**
@@ -808,6 +851,8 @@ export function build(out = HERE + "dist/", site = cliSiteRaw(), warn = console.
   mkdirSync(out + "download", { recursive: true });
   for (const p of DOC_PAGES) writeFileSync(out + p.file + ".html", renderGuide(p, readFileSync(HERE + p.file + ".md", "utf8"), base, rel, sha));
   for (const p of LEGAL_PAGES) writeFileSync(out + p.file + ".html", renderLegal(p, readFileSync(HERE + p.file + ".md", "utf8"), base));
+  writeFileSync(out + "pricing.html", renderPricing(readFileSync(HERE + "pricing.md", "utf8"), base));
+  copyFileSync(HERE + "pricing.js", out + "pricing.js");
   const learnPages = loadLearnPages();
   for (const p of learnPages) {
     const file = out + p.file + ".html";
@@ -835,6 +880,7 @@ export function build(out = HERE + "dist/", site = cliSiteRaw(), warn = console.
     writeFileSync(out + "sitemap.xml", sitemapXml(base));
     writeFileSync(out + "llms.txt", llmsText(base));
     writeFileSync(out + "llms-learn.txt", llmsLearnText(base, learnPages));
+    writeFileSync(out + "openapi.json", openApiJson(base));
     // One source per page for both representations. Keep the released HTML bytes, adding only the alternate link.
     const pages = discoveryFiles().map((file) => {
       const htmlFile = out + file + ".html";

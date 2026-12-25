@@ -103,11 +103,19 @@ const withDocs = (golden: string, url: string) => {
   return golden.replace('"docs":null,', `"docs":${JSON.stringify(url)},`);
 };
 
+/** Edge manifest also names /openapi.json when ATTACKFEE_SITE_URL is set. Additive field. */
+const withOpenApi = (golden: string, url: string) => {
+  assert.ok(golden.endsWith("}"));
+  return golden.slice(0, -1) + `,"openapi":${JSON.stringify(url + "/openapi.json")}}`;
+};
+
 test("set: docs is exactly ATTACKFEE_SITE_URL in Node, edge and WordPress; nothing else changes", { skip: phpSkip() }, async () => {
   for (const raw of [SITE, SITE + "/"]) {
     const got = { ...(await nodeDocs(ROOT, { ATTACKFEE_SITE_URL: raw })), ...(await edgeDocs(ROOT, { ATTACKFEE_SITE_URL: raw })), ...phpDocs(ROOT, raw).docs };
     for (const k of Object.keys(GOLDEN.docs)) {
-      const want = k.endsWith("attackfee.json") ? withDocs(GOLDEN.docs[k], SITE) : GOLDEN.docs[k];
+      const want = k === "edge work attackfee.json"
+        ? withOpenApi(withDocs(GOLDEN.docs[k], SITE), SITE)
+        : k.endsWith("attackfee.json") ? withDocs(GOLDEN.docs[k], SITE) : GOLDEN.docs[k];
       assert.equal(as23108(got[k]), want, `${k} with ATTACKFEE_SITE_URL=${raw}`);
       if (k.endsWith("attackfee.json")) assert.equal(JSON.parse(got[k]).docs, SITE);
     }

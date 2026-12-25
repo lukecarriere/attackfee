@@ -62,7 +62,7 @@ test("no analytics: no <script>, no inline handlers, no external URLs, no pixels
   const files = readdirSync(OUT).sort();
   // The homepage (index.html, home.css, img/, fonts/) is checked in tests/homepage.test.ts, the icons in tests/favicon.test.ts,
   // _headers in tests/site-headers.test.ts, robots.txt in tests/robots.test.ts.
-  assert.deepEqual(files, [".well-known", "404.html", "_headers", "apple-touch-icon.png", "demo.css", "demo.html", "demo.js", "docs", "docs.css", "download", "favicon.ico", "favicon.svg", "fonts", "home.css", "img", "index.html", "learn", "learn.css", "privacy.html", "robots.txt", "site.css", "support.html", "terms.html"], "nothing else is shipped");
+  assert.deepEqual(files, [".well-known", "404.html", "_headers", "apple-touch-icon.png", "demo.css", "demo.html", "demo.js", "docs", "docs.css", "download", "favicon.ico", "favicon.svg", "fonts", "home.css", "img", "index.html", "learn", "learn.css", "pricing.html", "pricing.js", "privacy.html", "robots.txt", "site.css", "support.html", "terms.html"], "nothing else is shipped");
   for (const f of FILES) {
     const h = html(f);
     assert.doesNotMatch(h, /<script/i, f + ": no script tag");
@@ -71,7 +71,7 @@ test("no analytics: no <script>, no inline handlers, no external URLs, no pixels
     assert.doesNotMatch(h, /javascript:|http-equiv|set-cookie|document\.cookie|posthog|gtag|googletagmanager|google-analytics|plausible|segment\.|fbq|hotjar|matomo/i, f);
     assert.doesNotMatch(h, /https?:|\/\/[a-z0-9]/i, f + ": no absolute or protocol-relative URL anywhere");
     const urls = [...h.matchAll(/\s(?:href|src|action|srcset|poster|data)="([^"]*)"/gi)].map((m) => m[1]);
-    for (const u of urls) assert.match(u, /^\/(#(how|agents|limits)|demo|docs(\/[a-z-]+)?|learn|privacy|terms|support|download)?$|^\/(site\.css|docs\.css|favicon\.ico|favicon\.svg|apple-touch-icon\.png)$/, `${f}: ${u} is a local page, a stylesheet or an icon`);
+    for (const u of urls) assert.match(u, /^\/(#(how|agents|limits)|demo|docs(\/[a-z0-9-]+)?|learn|pricing|privacy|terms|support|download)?$|^\/(site\.css|docs\.css|favicon\.ico|favicon\.svg|apple-touch-icon\.png)$/, `${f}: ${u} is a local page, a stylesheet or an icon`);
     const links = [...h.matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]);
     assert.deepEqual(links, ['<link rel="icon" href="/favicon.ico" sizes="32x32">', '<link rel="icon" href="/favicon.svg" type="image/svg+xml">', '<link rel="apple-touch-icon" href="/apple-touch-icon.png">', '<link rel="stylesheet" href="/site.css">', '<link rel="stylesheet" href="/docs.css">'], f + ": the three local icons and two local stylesheets, no preconnect/prefetch/fonts");
   }

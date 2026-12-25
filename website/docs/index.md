@@ -12,6 +12,7 @@ Start here:
 - [Agent SDK](/docs/agent): a client for automated callers that does the work and retries once.
 - [MCP server](/docs/mcp): local tools that let an agent price a write and get a pass.
 - [Agent calls](/docs/ask): one table of what an agent asks and the call that answers it.
+- [HTTP 402](/docs/http-402): HTTP 402 on writes, while reads stay free.
 - [WordPress plugin](/docs/wordpress): covers comments and the login form by default.
 - [Self-hosting](/docs/self-hosting): run every check on your own server.
 - [Download](/download): the WordPress plugin zip.

@@ -8,7 +8,7 @@ Engineering: copy this file to `docs/copy.md` in the repo. The copy lint reads t
 
 ## Where these rules apply
 Public surfaces: `README.md`, `website/` pages, readme.txt, widget strings, demo pages, WordPress plugin screens and notices (including Advanced settlement), `docs/` pages meant for readers (not this file), package names, the public repo description, and commit titles for user-facing files.
-Exempt (may use protocol words): `docs/settlement.md`, `docs/settlement-vectors.json`, `packages/settlement-ln/`, the payment client code in `examples/agent-pay-402/` (its `.mjs` and `.sh` files; its README stays linted), code identifiers, the JSON wire format (for example `amount_msat`, `ln402`, `rail`), the `payment` objects in the manifest and MCP files, and standard licence text (the GPL's own wording).
+Exempt (may use protocol words): `docs/settlement.md`, `docs/settlement-vectors.json`, `packages/settlement-ln/`, the payment client code in `examples/agent-pay-402/` (its `.mjs` and `.sh` files; its README stays linted), code identifiers, the JSON wire format (for example `amount_msat`, `ln402`, `rail`), `/openapi.json`, the `payment` objects in the manifest and MCP files, and standard licence text (the GPL's own wording).
 
 ## Lint list (case-insensitive, whole words, CI fails on any hit in a public surface)
 From the brand brief (Oct 1): clear, clearlane, tsa, precheck, skip the line, skip-the-line, tax, taxes, taxed, taxing, surcharge, surcharges, paywall, paywalls, on-ramp, on-ramps, make ai pay, bitcoin, lightning, wallet, wallets, sats, detect ai, detects ai, human score, captcha, captchas, puzzle, puzzles.
@@ -157,6 +157,7 @@ Homepage nav label: Docs
 - `website/docs/agent` (Agent): A client for automated callers. It does the work for a write and retries once. Reads need no call and stay free.
 - `website/docs/mcp` (MCP): A local server for three write tools. It reads the site manifest and calls that site's /v1 API only.
 - `website/docs/ask` (Agent calls): One table for agents: what you ask, and the Attackfee call that answers it. Passes, challenges, discovery and errors.
+- `website/docs/http-402` (HTTP 402): How Attackfee uses HTTP 402 Payment Required on the routes that change something, while page views and reads stay free. What a client sees, and what it does not do.
 - `website/docs/wordpress` (WordPress): The Attackfee WordPress plugin covers comments and the login form. Visitors read for free and post without solving anything.
 - `website/docs/self-hosting` (Self-hosting): Run Attackfee on your own server. Checks stay there, page views stay free, and nothing about a visitor is sent out.
 - `website/download/index` (Download): Download the Attackfee WordPress plugin. The plugin is GPL-2.0-or-later, and the zip is built from this project.
@@ -181,6 +182,11 @@ The homepage body, the /demo page, the docs intro and llms.txt use Marketing's s
 - Then the docs pages and the other pages, each as a link with its meta description.
 - Learning Center, after the docs: the `/learn` page and each hub index (`/learn/concepts`, `/learn/write-surfaces`, `/learn/agents`, `/learn/payments`, `/learn/wordpress`, `/learn/comparisons`, `/learn/limits`), each as a link with that page's description, then one catalog line: "Every Learning Center page, with its Markdown twin." The link is `/llms-learn.txt`.
 - `/llms-learn.txt` lists every Learning Center page under a heading per hub. Each page is a link to its Markdown twin and a link to its HTML page, with the page description. `/llms-full.txt` still joins every twin. The sitemap lists HTML pages only.
+
+## Pricing page
+`<meta name="description">` for `/pricing`. Nav label: Pricing.
+
+- `website/pricing` (Pricing): Attackfee is free to run on your own server. People never pay money. An automated client does background work or pays per action over HTTP 402; current prices are at /v1/price.
 
 ## Legal page descriptions
 `<meta name="description">` for the legal and support pages. Nav labels are Privacy, Terms, Support.

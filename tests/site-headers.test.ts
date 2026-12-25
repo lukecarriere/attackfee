@@ -14,7 +14,7 @@ const DIST = ROOT + "website/dist/";
 const OUT = build(mkdtempSync(join(tmpdir(), "attackfee-headers-")) + "/", "");
 
 /** The deploy plan's section 2 Content-Security-Policy line, exactly (two-space indent, no trailing space). */
-const CSP_LINE = "  Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP_LINE = "  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 /** Demo document CSP (the same policy the local demo sends). The site-wide line above stays. */
 const DEMO_CSP = "  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
@@ -39,6 +39,10 @@ const EXPECTED = [
   "",
   "/img/*",
   "  Cache-Control: public, max-age=86400",
+  "",
+  "/openapi.json",
+  "  Content-Type: application/json; charset=utf-8",
+  "  Cache-Control: public, max-age=300",
   "",
   "/demo",
   "  ! Content-Security-Policy",
@@ -74,7 +78,7 @@ test("_headers: an empty site root copies the file; the production build adds th
   assert.ok(existsSync(DIST), "website/dist/ is missing: run `npm run build` (or `npm run build:website`) first");
   assert.ok(existsSync(DIST + "_headers"), "website/dist/_headers is missing");
   const dist = readFileSync(DIST + "_headers", "utf8");
-  assert.match(dist, /script-src 'sha256-[A-Za-z0-9+/]+=*'/, "the production build allows the homepage JSON-LD by hash");
+  assert.match(dist, /script-src 'self' 'sha256-[A-Za-z0-9+/]+=*'/, "the production build allows the homepage JSON-LD by hash");
   assert.doesNotMatch(dist, /unsafe-inline|unsafe-eval/);
   const built = dist.split("\n").filter((l) => l.startsWith("  Content-Security-Policy:"));
   assert.ok(built[0].includes("default-src 'none'"), "the site-wide policy is still default-src none");
