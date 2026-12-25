@@ -33,6 +33,7 @@ test("'sats' and 'on-chain' are caught on a public surface and ignored in exempt
   assert.deepEqual(lintText("docs/settlement.md", text), []);
   assert.deepEqual(lintText("packages/settlement-ln/src/offer.ts", text), []);
   assert.deepEqual(lintText("docs/settlement-vectors.json", text), []);
+  assert.deepEqual(lintText("website/dist/openapi.json", text), []);
   assert.equal(isExempt("docs/protocol.md"), false);
 });
 

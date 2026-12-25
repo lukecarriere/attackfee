@@ -22,7 +22,7 @@ const hrefs = (h: string) => [...h.matchAll(/\shref="([^"]*)"/gi)].map((m) => m[
 const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
 test("guides: one h1, the copy.md description, icons, docs.css, no script, no .html href", () => {
-  assert.equal(DOC_PAGES.length, 10);
+  assert.equal(DOC_PAGES.length, 11);
   assert.deepEqual(GUIDE_PAGES.map((p: { file: string }) => p.file), DOC_PAGES.map((p: { file: string }) => p.file).filter((f: string) => f !== "docs/index"));
   for (const p of DOC_PAGES) {
     const h = readFileSync(OUT + p.file + ".html", "utf8");
@@ -143,7 +143,32 @@ test("guides: a pipe table renders as a table with one header row, and a broken 
   assert.doesNotMatch(h, /payment_required|cashu|BOLT11|no hosted/i, "rail names stay off the public ask guide");
   assert.match(h, /<code>rate_limited<\/code>\. Wait for <code>retry-after<\/code> \(60 s\)/);
   assert.match(h, /Siteverify says <code>timeout-or-duplicate<\/code>/);
-  assert.equal([...h.matchAll(/<tr>/g)].length, 22, "header plus 21 rows");
+  assert.equal([...h.matchAll(/<tr>/g)].length, 23, "header plus 22 rows");
+});
+
+test("docs page /docs/http-402 exists with its title and is listed in the sitemap and llms.txt", () => {
+  const page = DOC_PAGES.find((p: { file: string }) => p.file === "docs/http-402");
+  assert.ok(page, "docs/http-402 is in DOC_ORDER");
+  assert.equal(page.nav, "HTTP 402");
+  const files = DOC_PAGES.map((p: { file: string }) => p.file);
+  assert.equal(files.indexOf("docs/http-402"), files.indexOf("docs/ask") + 1, "HTTP 402 follows Agent calls");
+  assert.equal(existsSync(OUT + "docs/http-402.html"), true);
+  const h = readFileSync(OUT + "docs/http-402.html", "utf8");
+  assert.match(h, /<title>HTTP 402 for writes, not reads · Attackfee<\/title>/);
+  assert.match(h, /<h1>HTTP 402 for writes, not reads<\/h1>/);
+  assert.ok(h.includes(page.description));
+  assert.match(h, /href="\/docs\/http-402"[^>]*aria-current="page"/);
+  assert.doesNotMatch(h, /cashu|l402|sats|bitcoin|lightning|captcha/i);
+  assert.doesNotMatch(h, /\[[A-Z0-9][^\]]*\]/, "reviewer bracket citations are not published");
+  assert.ok(h.includes('href="/pricing"'), "links the pricing page");
+  const withSite = readFileSync(SET + "docs/http-402.html", "utf8");
+  assert.match(withSite, /rel="canonical" href="https:\/\/site\.example\/docs\/http-402"/);
+  const sm = readFileSync(SET + "sitemap.xml", "utf8");
+  assert.ok(sm.includes("https://site.example/docs/http-402"));
+  const llms = readFileSync(SET + "llms.txt", "utf8");
+  assert.ok(llms.includes(`](https://site.example/docs/http-402): ${page.description}`));
+  const docs = readFileSync(OUT + "docs/index.html", "utf8");
+  assert.match(docs, /href="\/docs\/http-402"/);
 });
 
 test("Pay with NWC guide stays in the repo with the capped fetch command, and the site does not serve it", () => {

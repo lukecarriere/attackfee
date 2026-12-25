@@ -55,7 +55,7 @@ export function lintRegexes(list = lintList()) {
 
 // examples/agent-pay-402 code (not its README) is a payment client: it carries wire values such as the
 // mint URL, the "L402" auth scheme and the "sat" unit, like packages/settlement-ln.
-export const EXEMPT = [/^docs\/settlement\.md$/, /^docs\/settlement-vectors\.json$/, /^packages\/settlement-ln\//, /^examples\/agent-pay-402\/[^/]+\.(mjs|sh)$/];
+export const EXEMPT = [/^docs\/settlement\.md$/, /^docs\/settlement-vectors\.json$/, /^packages\/settlement-ln\//, /^examples\/agent-pay-402\/[^/]+\.(mjs|sh)$/, /(?:^|\/)openapi\.json$/];
 
 export function isExempt(relPath) {
   return EXEMPT.some((re) => re.test(relPath.replace(/\\/g, "/")));

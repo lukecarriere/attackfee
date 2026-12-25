@@ -57,7 +57,7 @@ const STATIC_PAGES = new Set([
 const STATIC_TREES = ["/docs/", "/download/", "/learn/", "/img/", "/fonts/"];
 
 /** Site files, including the pages' Markdown twins. Scripts under /v1, /attackfee, and /demo/ are the worker, not these. */
-const STATIC_FILE = /\.(?:css|js|html|ico|png|jpe?g|svg|woff2|txt|xml|webp|md)$/i;
+const STATIC_FILE = /\.(?:css|js|html|ico|png|jpe?g|svg|woff2|txt|xml|webp|md|json)$/i;
 
 function pagePath(pathname: string): string {
   return pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;

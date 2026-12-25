@@ -8,7 +8,7 @@ import { readFileSync, existsSync, mkdtempSync, readdirSync, statSync } from "no
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 // @ts-ignore plain JS build script
-import { build, PAGES, HOME, DOC_PAGES, LEGAL_PAGES, DEMO_DESCRIPTION } from "../website/build.mjs";
+import { build, PAGES, HOME, DOC_PAGES, LEGAL_PAGES, DEMO_DESCRIPTION, PRICING_PAGE } from "../website/build.mjs";
 import { loadLearnPages } from "../website/learn.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -33,7 +33,7 @@ function check(dir: string, label: string) {
   const pages = walk(dir).filter((f) => f.endsWith(".html"));
   const guides = DOC_PAGES.map((p: { file: string }) => p.file + ".html").concat(LEGAL_PAGES.map((p: { file: string }) => p.file + ".html"));
   const learn = loadLearnPages().map((p) => p.file + ".html");
-  assert.deepEqual(pages, ["404.html", "demo.html", "index.html", ...guides, ...learn].sort(), label + ": the built pages");
+  assert.deepEqual(pages, ["404.html", "demo.html", "index.html", "pricing.html", ...guides, ...learn].sort(), label + ": the built pages");
   for (const f of pages) {
     const m = metas(readFileSync(dir + f, "utf8"));
     assert.equal(m.all.length, 1, `${label} ${f}: exactly one meta description`);
@@ -44,6 +44,7 @@ function check(dir: string, label: string) {
   const demo = readFileSync(dir + "demo.html", "utf8");
   assert.equal(metas(demo).content[0], DEMO_DESCRIPTION, label + ": the demo page description");
   assert.equal(metas(readFileSync(dir + "index.html", "utf8")).content[0], HOME.description, label + ": the homepage keeps its description");
+  assert.equal(metas(readFileSync(dir + "pricing.html", "utf8")).content[0], PRICING_PAGE.description, label + ": the pricing page description");
   for (const p of DOC_PAGES) {
     const h = readFileSync(dir + p.file + ".html", "utf8");
     assert.equal(metas(h).content[0], p.description, `${label} ${p.file}: docs/copy.md description`);

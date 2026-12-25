@@ -12,6 +12,7 @@ p code,li code,td code{font:.88em "Attackfee Mono",ui-monospace,monospace;backgr
  pre{padding:12px}
 }
 main li a{display:inline-flex;align-items:center;min-height:24px;min-width:24px;padding:4px 0}
+main ol{margin:0 0 20px;padding-left:1.25rem;max-width:34em}
 table{width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 20px}
 th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--af-rule);overflow-wrap:anywhere}
 th{font-weight:600}

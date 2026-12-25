@@ -60,7 +60,7 @@ test("brand pin: the sources and the release build carry the approved brand file
 
 test("release build: exactly the brand files, the pages, the guides and the demo; nothing from the previous design", () => {
   const files = walk(OUT);
-  const pages = ["404.html", "index.html", "demo.html", "demo.css", "demo.js", "home.css", "site.css", "docs.css", "learn.css", "_headers", "robots.txt", "llms.txt", "sitemap.xml", ".well-known/security.txt", ...DOC_PAGES.map((p: { file: string }) => p.file + ".html"), ...LEGAL_PAGES.map((p: { file: string }) => p.file + ".html"), ...learnSourceFiles().map((f: string) => f + ".html")];
+  const pages = ["404.html", "index.html", "pricing.html", "pricing.js", "openapi.json", "demo.html", "demo.css", "demo.js", "home.css", "site.css", "docs.css", "learn.css", "_headers", "robots.txt", "llms.txt", "sitemap.xml", ".well-known/security.txt", ...DOC_PAGES.map((p: { file: string }) => p.file + ".html"), ...LEGAL_PAGES.map((p: { file: string }) => p.file + ".html"), ...learnSourceFiles().map((f: string) => f + ".html")];
   // The pages' Markdown twins and llms-full.txt (website/agent-text.mjs).
   pages.push(...discoveryFiles().map((f: string) => twinPath(f).slice(1)), "llms-full.txt", "llms-learn.txt");
   if (existsSync(OUT + "download/" + REL.zip)) pages.push("download/" + REL.zip, "download/" + REL.shaName);
@@ -68,7 +68,7 @@ test("release build: exactly the brand files, the pages, the guides and the demo
   for (const f of [...HOME_ASSETS, ...ICON_FILES]) assert.ok(files.includes(f), f);
   assert.ok(!files.some((f) => /arvo|public-sans|forest|mission|vision|values|ecosystem/i.test(f)), "no file from the previous design ships");
   const headers = readFileSync(OUT + "_headers", "utf8");
-  assert.match(headers, /default-src 'none'; script-src 'sha256-[A-Za-z0-9+/]+=*'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'/, "the site CSP stays strict and allows the JSON-LD by hash");
+  assert.match(headers, /default-src 'none'; script-src 'self' 'sha256-[A-Za-z0-9+/]+=*'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'/, "the site CSP stays strict and allows the JSON-LD by hash");
   assert.doesNotMatch(headers, /unsafe-inline/);
 });
 

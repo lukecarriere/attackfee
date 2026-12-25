@@ -20,6 +20,7 @@ export interface PageList {
 export const PAGES: PageList;
 export const DOC_PAGES: PageList;
 export const LEGAL_PAGES: PageList;
+export const PRICING_PAGE: Page;
 
 /** One block of a homepage section: a paragraph, or an ordered or unordered list. */
 export type HomeBlock = string | { ol: string[] } | { ul: string[] };
