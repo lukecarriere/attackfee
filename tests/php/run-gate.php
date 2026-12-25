@@ -4,12 +4,14 @@
 // PHP process (the gate keeps per-request state) and calls the plugin's real hooks the way WordPress,
 // WooCommerce and CF7 would; the payment server's answers are canned.
 //   php tests/php/run-gate.php                     all cases, prints "PHP x.y.z gate: N passed, M failed"
+//                                                 without the PHP library: SKIP on stdout, 0 passed, 0 failed, 1 skipped
 //   php tests/php/run-gate.php --case <name> ...   one case as JSON (used by the parent run)
 // Pass uses live in a JSON file guarded by flock, so the conditional decrement is atomic like the
 // options-table UPDATE in includes/store.php, and two processes can race for the last use.
 declare(strict_types=1);
 require __DIR__ . '/../needs-setup.php';
-attackfee_skip_without_autoload();
+// Pass cases call Attackfee\Protocol, and Cashu retries call Attackfee\Settlement.
+attackfee_skip_without_autoload('gate');
 
 const GATE_CASES = __FILE__;
 $plugin = dirname(__DIR__, 2) . '/packages/wp-attackfee';
