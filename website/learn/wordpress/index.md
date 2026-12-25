@@ -41,5 +41,6 @@ The Attackfee WordPress plugin covers comments and the login form by default. Pa
 - [How to turn on WordPress registration and lost-password coverage](/learn/wordpress/how-to-turn-on-wordpress-registration-and-lost-password)
 - [Protecting classic WooCommerce checkout](/learn/wordpress/protecting-classic-woocommerce-checkout)
 - [What happens if the card is declined after a pass is spent](/learn/wordpress/what-happens-if-the-card-is-declined-after-a-pass-is-spent)
+- [What uninstalling the WordPress plugin removes](/learn/wordpress/what-uninstalling-the-wordpress-plugin-removes)
 
 The plugin is not listed on wordpress.org. The other stacks install with `npm install @attackfee/widget`, `npm install @attackfee/server`, `npm install @attackfee/agent`, and `npm install @attackfee/mcp`.

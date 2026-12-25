@@ -10,7 +10,7 @@ import { join, extname } from "node:path";
 import { chromium } from "playwright";
 import { shellSkip } from "./needs-setup.ts";
 // @ts-ignore plain JS build script
-import { build, DOC_PAGES, GUIDE_PAGES, ICON_TAGS, pagePath, pluginRelease, parseGuide } from "../website/build.mjs";
+import { build, DOC_PAGES, GUIDE_PAGES, ICON_TAGS, pagePath, pluginRelease, parseGuide, guideHtml } from "../website/build.mjs";
 // @ts-ignore plain JS helper
 import { lintText, lintVendor } from "../scripts/copy-lib.mjs";
 
@@ -122,6 +122,13 @@ test("guides in a browser: 200, same-origin, no sideways scroll at phone width",
   } finally {
     await browser.close();
   }
+});
+
+test("guides: a leading **bold** run renders as <b>, matching the homepage", () => {
+  const html = guideHtml("# T\n\n- **Reads stay free.** Page views stay open.\n\n**Writes carry a cost.** A pass covers the write.\n");
+  assert.match(html, /<li><b>Reads stay free\.<\/b> Page views stay open\.<\/li>/);
+  assert.match(html, /<p><b>Writes carry a cost\.<\/b> A pass covers the write\.<\/p>/);
+  assert.doesNotMatch(html, /\*\*/);
 });
 
 test("guides: a pipe table renders as a table with one header row, and a broken one fails the build", () => {

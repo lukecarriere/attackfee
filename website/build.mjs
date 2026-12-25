@@ -502,12 +502,12 @@ export function guideHtml(md) {
 
 function guideBody(blocks) {
   return blocks.map((b) => {
-    if (b.h) return `<h${b.h}>${inline(b.text)}</h${b.h}>`;
-    if (b.list) return `<ul>${b.list.map((li) => `<li>${inline(li)}</li>`).join("")}</ul>`;
-    if (b.ol) return `<ol>${b.ol.map((li) => `<li>${inline(li)}</li>`).join("")}</ol>`;
+    if (b.h) return `<h${b.h}>${leadText(b.text)}</h${b.h}>`;
+    if (b.list) return `<ul>${b.list.map((li) => `<li>${leadText(li)}</li>`).join("")}</ul>`;
+    if (b.ol) return `<ol>${b.ol.map((li) => `<li>${leadText(li)}</li>`).join("")}</ol>`;
     if (b.code != null) return `<pre tabindex="0"><code>${esc(b.code)}</code></pre>`;
-    if (b.table) return `<table>\n<thead><tr>${b.table.head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead>\n<tbody>\n${b.table.rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("\n")}\n</tbody>\n</table>`;
-    return `<p>${inline(b.p)}</p>`;
+    if (b.table) return `<table>\n<thead><tr>${b.table.head.map((c) => `<th>${leadText(c)}</th>`).join("")}</tr></thead>\n<tbody>\n${b.table.rows.map((r) => `<tr>${r.map((c) => `<td>${leadText(c)}</td>`).join("")}</tr>`).join("\n")}\n</tbody>\n</table>`;
+    return `<p>${leadText(b.p)}</p>`;
   }).join("\n");
 }
 
