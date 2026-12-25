@@ -2,14 +2,19 @@
 // The build check names the package when the field is missing or true.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packageProvenance, provenanceFault } from "../scripts/check-dist.mjs";
+import { ensureWidgetDist } from "./ensure-widget.ts";
 
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PACKAGES = fileURLToPath(new URL("../packages/", import.meta.url));
 const FOUR = ["@attackfee/widget", "@attackfee/server", "@attackfee/agent", "@attackfee/mcp"];
+// A private manifest, so the check has to read past the four public packages.
+const PRIVATE_MANIFEST = join(PACKAGES, "protocol", "package.json");
 
 function message(name: string) {
   return `check-dist: ${name} publishConfig.provenance must be false`;
@@ -48,6 +53,46 @@ test("a package directory missing the field fails, true fails, and false passes"
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+function runCheckDist() {
+  ensureWidgetDist(ROOT);
+  return spawnSync(process.execPath, [join(ROOT, "scripts/check-dist.mjs")], { cwd: ROOT, encoding: "utf8" });
+}
+
+/** Rewrite one manifest, run the check, then put the original bytes back. */
+function withProvenance(value: boolean | "missing", body: (text: string, status: number | null) => void) {
+  const original = readFileSync(PRIVATE_MANIFEST, "utf8");
+  try {
+    const meta = JSON.parse(original) as { publishConfig?: { provenance?: boolean } };
+    if (value === "missing") delete meta.publishConfig?.provenance;
+    else meta.publishConfig = { ...meta.publishConfig, provenance: value };
+    writeFileSync(PRIVATE_MANIFEST, JSON.stringify(meta));
+    const result = runCheckDist();
+    body((result.stdout || "") + (result.stderr || ""), result.status);
+  } finally {
+    writeFileSync(PRIVATE_MANIFEST, original);
+  }
+}
+
+test("check-dist fails when a package omits publishConfig.provenance", () => {
+  withProvenance("missing", (text, status) => {
+    assert.notEqual(status, 0, text);
+    assert.match(text, /check-dist: @attackfee\/protocol publishConfig\.provenance must be false/);
+  });
+});
+
+test("check-dist fails when a package sets publishConfig.provenance true", () => {
+  withProvenance(true, (text, status) => {
+    assert.notEqual(status, 0, text);
+    assert.match(text, /check-dist: @attackfee\/protocol publishConfig\.provenance must be false/);
+  });
+});
+
+test("check-dist passes when every package sets publishConfig.provenance false", () => {
+  const result = runCheckDist();
+  const text = (result.stdout || "") + (result.stderr || "");
+  assert.equal(result.status, 0, text);
 });
 
 test("widget, server, agent and mcp pass, and every package.json is checked", () => {
