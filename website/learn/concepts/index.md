@@ -96,5 +96,12 @@ These pages define Attackfee, write surfaces, and passes. They also show how to 
 - [How to read Attackfee server logs](/learn/concepts/how-to-read-attackfee-server-logs)
 - [How to run the edge worker locally](/learn/concepts/how-to-run-the-edge-worker-locally)
 - [How adaptive velocity raises work under load](/learn/concepts/how-adaptive-velocity-raises-work-under-load)
+- [How to protect a Web Fetch handler](/learn/concepts/how-to-protect-a-web-fetch-handler)
+- [What is inside an Attackfee pass](/learn/concepts/what-is-inside-an-attackfee-pass)
+- [How higher action classes cover lower ones](/learn/concepts/how-higher-action-classes-cover-lower-ones)
+- [Why phones get lighter work challenges](/learn/concepts/why-phones-get-lighter-work-challenges)
+- [How to use attackfee.fetch for JavaScript requests](/learn/concepts/how-to-use-attackfee-fetch-for-javascript-requests)
+- [How to run the local solve-time benchmark](/learn/concepts/how-to-run-the-local-solve-time-benchmark)
+- [How shared test vectors keep Node and PHP aligned](/learn/concepts/how-shared-test-vectors-keep-node-and-php-aligned)
 
 The [docs](/docs) are the install path. The [demo](/demo) is a contact form protected as a write.

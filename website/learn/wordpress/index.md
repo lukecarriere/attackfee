@@ -42,5 +42,8 @@ The Attackfee WordPress plugin covers comments and the login form by default. Pa
 - [Protecting classic WooCommerce checkout](/learn/wordpress/protecting-classic-woocommerce-checkout)
 - [What happens if the card is declined after a pass is spent](/learn/wordpress/what-happens-if-the-card-is-declined-after-a-pass-is-spent)
 - [What uninstalling the WordPress plugin removes](/learn/wordpress/what-uninstalling-the-wordpress-plugin-removes)
+- [How WordPress daily counters work](/learn/wordpress/how-wordpress-daily-counters-work)
+- [How to set trusted proxies in WordPress](/learn/wordpress/how-to-set-trusted-proxies-in-wordpress)
+- [How to run a local WordPress test site](/learn/wordpress/how-to-run-a-local-wordpress-test-site)
 
 The plugin is not listed on wordpress.org. The other stacks install with `npm install @attackfee/widget`, `npm install @attackfee/server`, `npm install @attackfee/agent`, and `npm install @attackfee/mcp`.
