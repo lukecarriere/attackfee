@@ -32,5 +32,6 @@ Pricing a write and rate limiting solve different problems. You can use both.
 - [Rate limiting compared with pricing writes](/learn/comparisons/rate-limiting-vs-pricing-writes)
 - [IP blocking compared with pricing writes](/learn/comparisons/ip-blocking-vs-pricing-writes)
 - [Proof of work compared with interactive challenges](/learn/comparisons/proof-of-work-compared-with-interactive-challenges)
+- [Pricing writes compared with pay-per-crawl](/learn/comparisons/pricing-writes-compared-with-pay-per-crawl)
 
 For the mechanism itself, see [How does Attackfee work?](/learn/concepts/how-attackfee-works).

@@ -46,5 +46,7 @@ Attackfee prices writes and leaves reads free. It does not identify the caller, 
 - [How to use Attackfee alongside rate limits](/learn/limits/how-to-use-attackfee-alongside-rate-limits)
 - [What happens if a pass is copied or stolen](/learn/limits/what-happens-if-a-pass-is-copied-or-stolen)
 - [How Attackfee protects the issuer itself](/learn/limits/how-attackfee-protects-the-issuer-itself)
+- [What clock skew means for challenges and passes](/learn/limits/what-clock-skew-means-for-challenges-and-passes)
+- [Why Attackfee never loads third-party scripts or CDNs](/learn/limits/why-attackfee-never-loads-third-party-scripts-or-cdns)
 
 The product privacy statement for the public site is at [/privacy](/privacy).

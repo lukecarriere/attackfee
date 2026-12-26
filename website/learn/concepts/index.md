@@ -103,5 +103,12 @@ These pages define Attackfee, write surfaces, and passes. They also show how to 
 - [How to use attackfee.fetch for JavaScript requests](/learn/concepts/how-to-use-attackfee-fetch-for-javascript-requests)
 - [How to run the local solve-time benchmark](/learn/concepts/how-to-run-the-local-solve-time-benchmark)
 - [How shared test vectors keep Node and PHP aligned](/learn/concepts/how-shared-test-vectors-keep-node-and-php-aligned)
+- [How longest-prefix route matching works](/learn/concepts/how-longest-prefix-route-matching-works)
+- [How to configure attackfee.js script attributes](/learn/concepts/how-to-configure-attackfee-js-script-attributes)
+- [How the widget triggers and hides background work](/learn/concepts/how-the-widget-triggers-and-hides-background-work)
+- [How replay stores work across Node, WordPress, and edge](/learn/concepts/how-replay-stores-work-across-node-wordpress-and-edge)
+- [How to rotate an Attackfee site secret](/learn/concepts/how-to-rotate-an-attackfee-site-secret)
+- [How to verify passes with the PHP Protocol class](/learn/concepts/how-to-verify-passes-with-the-php-protocol-class)
+- [How subdomains and multiple sites handle passes](/learn/concepts/how-subdomains-and-multiple-sites-handle-passes)
 
 The [docs](/docs) are the install path. The [demo](/demo) is a contact form protected as a write.

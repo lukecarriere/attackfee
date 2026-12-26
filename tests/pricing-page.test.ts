@@ -56,7 +56,7 @@ test("the built site has /pricing with four classes, no hardcoded dollar figure,
   const home = readFileSync(dir + "index.html", "utf8");
   assert.match(home, /<a href="\/pricing">Pricing<\/a>/);
   const sm = readFileSync(dir + "sitemap.xml", "utf8");
-  assert.equal([...sm.matchAll(/\/pricing/g)].length, 1);
+  assert.equal([...sm.matchAll(/\/pricing<\/loc>/g)].length, 1);
   const llms = readFileSync(dir + "llms.txt", "utf8");
   assert.equal([...llms.matchAll(/\/pricing/g)].length, 1);
   assert.ok(llms.includes(`](${SITE}/pricing): ${DESCRIPTION}`));
