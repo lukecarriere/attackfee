@@ -15,6 +15,7 @@ const required = [
   ...DOC_PAGES.map((p: { file: string }) => pagePath(p.file)),
   ...LEGAL_PAGES.map((p: { file: string }) => pagePath(p.file)),
   ...learnSourceFiles().map((f: string) => pagePath(f)),
+  "/pricing",
 ];
 
 function uncovered(src: string) {

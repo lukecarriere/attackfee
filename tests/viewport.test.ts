@@ -21,6 +21,7 @@ const PATHS = [
   ...DOC_PAGES.map((p: { file: string }) => pagePath(p.file)),
   ...LEGAL_PAGES.map((p: { file: string }) => pagePath(p.file)),
   ...learnSourceFiles().map((f: string) => pagePath(f)),
+  "/pricing",
 ];
 const WIDTHS = [360, 390];
 
@@ -44,7 +45,7 @@ before(async () => {
 after(() => server?.close());
 
 test("phone width: scrollWidth <= innerWidth at 360 and 390 for every built public page", { skip: shellSkip() }, async () => {
-  for (const p of ["/", "/demo", "/docs", "/docs/quick-start", "/docs/widget", "/docs/server", "/docs/agent", "/docs/mcp", "/docs/ask", "/docs/wordpress", "/docs/self-hosting", "/download", "/privacy", "/terms", "/support"]) {
+  for (const p of ["/", "/demo", "/pricing", "/docs", "/docs/quick-start", "/docs/widget", "/docs/server", "/docs/agent", "/docs/mcp", "/docs/ask", "/docs/http-402", "/docs/wordpress", "/docs/self-hosting", "/download", "/privacy", "/terms", "/support"]) {
     assert.ok(PATHS.includes(p), p + " is covered");
   }
   assert.ok(PATHS.filter((p) => p.startsWith("/docs")).length >= 8, "every docs page");

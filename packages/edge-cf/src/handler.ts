@@ -377,8 +377,10 @@ export function createEdgeHandler<E extends EdgeEnv>(options: EdgeOptions<E>) {
         const quote = env.L402_ENABLED === "1" ? true : await loopbackQuoteOffered(env, mints);
         methods = live ? ["cashu", ...(quote ? [QUOTE_KIND] : [])] : [];
       }
+      const docs = siteUrl(env.ATTACKFEE_SITE_URL);
+      const manifest = buildManifest({ api: url.origin + "/v1", docs, status: mints.length ? "cashu" : "stub", prices, method: mints.length ? "cashu" : "ln402", methods, pay: mints.length && options.payPath ? url.origin + options.payPath : undefined, how: mints.length ? howToPay(url.origin, mints) : undefined });
       const doc = path === "/.well-known/attackfee.json"
-        ? buildManifest({ api: url.origin + "/v1", docs: siteUrl(env.ATTACKFEE_SITE_URL), status: mints.length ? "cashu" : "stub", prices, method: mints.length ? "cashu" : "ln402", methods, pay: mints.length && options.payPath ? url.origin + options.payPath : undefined, how: mints.length ? howToPay(url.origin, mints) : undefined })
+        ? (docs ? { ...manifest, openapi: docs + "/openapi.json" } : manifest)
         : agentsPointer(url.origin + "/.well-known/attackfee.json");
       discoveryMetrics.discovery(path === "/.well-known/attackfee.json" ? "manifest" : "agents_json");
       return json(doc, 200, { "access-control-allow-origin": "*", "cache-control": "public, max-age=60" });

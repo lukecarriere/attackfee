@@ -60,7 +60,7 @@ test("build: a fresh build has the homepage, ships exactly its files, and has no
   const rel = pluginRelease();
   const docs = ["docs.css", "learn.css", ...learnSourceFiles().map((f: string) => f + ".html"), ...DOC_PAGES.map((p: any) => p.file + ".html"), ...LEGAL_PAGES.map((p: any) => p.file + ".html")];
   const zip = existsSync(OUT + "download/" + rel.zip) ? ["download/" + rel.zip, "download/" + rel.shaName] : [];
-  assert.deepEqual(walk(OUT), ["404.html", "demo.css", "demo.html", "demo.js", "index.html", "site.css", ...HOME_ASSETS, ...ICON_FILES, ...SITE_FILES, ".well-known/security.txt", ...docs, ...zip].sort());
+  assert.deepEqual(walk(OUT), ["404.html", "demo.css", "demo.html", "demo.js", "index.html", "pricing.html", "pricing.js", "site.css", ...HOME_ASSETS, ...ICON_FILES, ...SITE_FILES, ".well-known/security.txt", ...docs, ...zip].sort());
   for (const f of HOME_ASSETS) assert.deepEqual(readFileSync(OUT + f), readFileSync(ROOT + "website/" + f), f + " is copied unchanged");
   for (const p of Object.keys(MOVED_PAGES)) assert.ok(!existsSync(OUT + p.slice(1) + ".html"), p + " is not built");
   // Every shipped path and text file passes the copy lint list from docs/copy.md.
@@ -134,13 +134,13 @@ test("links: wordmark '/', the main nav, and the footer on the homepage", () => 
   assert.match(home, /<a class="mark" href="\/" aria-current="page">Attackfee<i aria-hidden="true"><\/i><\/a>/, "homepage wordmark is the current page");
   const nav = /<nav aria-label="Main">([\s\S]*?)<\/nav>/.exec(home)![1];
   assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[1], decode(m[2])]),
-    [["/#how", "How it works"], ["/#agents", "For agents"], ["/#limits", "Limits"], ["/demo", "Demo"], ["/docs", DOC_META.label], ["/learn", "Learn"]]);
-  assert.deepEqual(SITE_NAV.map((n: any) => n.href ?? n[0]), ["/#how", "/#agents", "/#limits", "/demo", "/docs", "/learn"]);
+    [["/#how", "How it works"], ["/#agents", "For agents"], ["/#limits", "Limits"], ["/pricing", "Pricing"], ["/demo", "Demo"], ["/docs", DOC_META.label], ["/learn", "Learn"]]);
+  assert.deepEqual(SITE_NAV.map((n: any) => n.href ?? n[0]), ["/#how", "/#agents", "/#limits", "/pricing", "/demo", "/docs", "/learn"]);
   for (const id of ["how", "agents", "limits"]) assert.match(home, new RegExp(`<section class="sec" id="${id}"`), "nav target #" + id);
   for (const to of new Set(Object.values(MOVED_PAGES) as string[])) assert.match(home, new RegExp(`id="${to.slice(2)}"`), "moved-page target " + to);
   const foot = /<footer class="site-foot">([\s\S]*?)<\/footer>/.exec(home)![1];
   assert.deepEqual([...foot.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => m[1]), ["/privacy", "/terms", "/support", "/download"]);
-  for (const u of hrefs(home)) assert.match(u, /^\/(#(how|agents|limits)|demo|docs|learn|privacy|terms|support|download)?$|^\/(home\.css|favicon\.ico|favicon\.svg|apple-touch-icon\.png|fonts\/plex\/IBMPlexSans-Bold-Latin1\.woff2)$|^https:\/\//, u);
+  for (const u of hrefs(home)) assert.match(u, /^\/(#(how|agents|limits)|demo|docs|learn|pricing|privacy|terms|support|download)?$|^\/(home\.css|favicon\.ico|favicon\.svg|apple-touch-icon\.png|fonts\/plex\/IBMPlexSans-Bold-Latin1\.woff2)$|^https:\/\//, u);
 });
 
 test("canonical: ATTACKFEE_SITE_URL unset (null), empty or invalid means no canonical tag on any page", () => {
@@ -199,7 +199,7 @@ test("words: the homepage shows exactly the HOME strings, docs/copy.md holds the
   const body = h.replace(/<head>[\s\S]*<\/head>/, "");
   // Inline <b> and <code> runs join the text around them; block tags split it.
   const text = body.replace(/<\/?(b|code|i)\b[^>]*>/g, "").replace(/<[^>]+>/g, "\n").split("\n").map((t) => decode(t).trim()).filter(Boolean);
-  const nav = ["How it works", "For agents", "Limits", "Demo", DOC_META.label, "Learn"];
+  const nav = ["How it works", "For agents", "Limits", "Pricing", "Demo", DOC_META.label, "Learn"];
   const foot = [...LEGAL_PAGES.map((p: any) => p.nav), "Download"];
   assert.deepEqual(text.filter((t) => t !== FOOTER_LINE), ["Attackfee", ...nav, ...homeStrings(), ...foot]);
   assert.equal(h.match(/<h1\b/g)!.length, 1, "one h1");

@@ -124,7 +124,9 @@ test("homepage JSON-LD is SoftwareApplication and the site CSP allows that scrip
   const hash = createHash("sha256").update(body).digest("base64");
   const headers = readFileSync(dir + "_headers", "utf8");
   const csp = headers.split("\n").find((l) => l.includes("default-src 'none'"))!.replace(/^\s*Content-Security-Policy:\s*/, "");
-  assert.ok(csp.includes(`script-src 'sha256-${hash}'`), csp);
+  assert.ok(csp.includes(`'sha256-${hash}'`), csp);
+  assert.ok(csp.includes("script-src 'self'"), csp);
+  assert.ok(csp.includes("connect-src 'self'"), csp);
   assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|\*/);
   for (const d of ["default-src 'none'", "style-src 'self'", "img-src 'self'", "font-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"]) assert.ok(csp.includes(d), d);
 
@@ -229,7 +231,7 @@ test("a gated route reaches the worker; static pages and files go to assets", ()
   assert.equal(workerHandles("/demo/contact"), true);
   assert.equal(workerHandles("/v1/redeem"), true);
   assert.equal(workerHandles("/attackfee/v1/attackfee.js"), true);
-  const assets = ["/", "/docs", "/docs/server", "/docs/wordpress", "/learn", "/learn/", "/learn/concepts/what-is-a-write-surface", "/learn.md", "/learn/concepts/what-is-a-write-surface.md", "/pricing", "/sitemap.xml", "/llms.txt", "/llms-learn.txt", "/robots.txt", "/mission", "/vision", "/values", "/ecosystem", "/privacy", "/terms", "/support", "/download", "/demo", "/site.css", "/learn.css", "/demo.js", "/img/hail-grid.svg", "/fonts/plex/IBMPlexSans-Bold-Latin1.woff2", "/download/attackfee.zip", "/index.md", "/docs/server.md", "/llms-full.txt"];
+  const assets = ["/", "/docs", "/docs/server", "/docs/wordpress", "/docs/http-402", "/learn", "/learn/", "/learn/concepts/what-is-a-write-surface", "/learn.md", "/learn/concepts/what-is-a-write-surface.md", "/pricing", "/pricing.js", "/openapi.json", "/sitemap.xml", "/llms.txt", "/llms-learn.txt", "/robots.txt", "/mission", "/vision", "/values", "/ecosystem", "/privacy", "/terms", "/support", "/download", "/demo", "/site.css", "/learn.css", "/demo.js", "/img/hail-grid.svg", "/fonts/plex/IBMPlexSans-Bold-Latin1.woff2", "/download/attackfee.zip", "/index.md", "/docs/server.md", "/llms-full.txt"];
   for (const path of assets) assert.equal(workerHandles(path), false, path + " is a static file");
   assert.equal(workerHandles("/mission/"), false);
   assert.equal(workerHandles("/search/"), true);

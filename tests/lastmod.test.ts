@@ -19,6 +19,7 @@ const map = JSON.parse(readFileSync(ROOT + "website/lastmod.json", "utf8")) as R
 function specPaths(file: string): string[] {
   if (file === "index") return ["website/build.mjs", "docs/copy.md"];
   if (file === "demo") return ["website/demo.html"];
+  if (file === "pricing") return ["website/pricing.md", "website/pricing.js"];
   return ["website/" + file + ".md"];
 }
 
